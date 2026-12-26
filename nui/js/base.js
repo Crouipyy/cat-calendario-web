@@ -48,7 +48,7 @@ const ASIGNATURAS = [
   ['poc', 'Pociones', 'Pociones', '6,104,78', 160, ['pocion']],
   ['dca', 'Defensa Contra las Artes Oscuras', 'Defensa', '146,22,26', 0, ['dcao', 'defensa']],
   ['teo', 'Teoría Mágica', 'Teoría Mágica', '62,66,150', 240, ['teoria']],
-  ['ast', 'Astronomía', 'Astronomía', '255,0,174', 325, ['astronom']],
+  ['ast', 'Astronomía', 'Astronomía', '184,0,144', 318, ['astronom']],
   ['ccm', 'Cuidado de Criaturas Mágicas', 'Criaturas', '150,84,10', 35, ['criatura', 'ccm']],
   ['adi', 'Adivinación', 'Adivinación', '134,34,96', 320, ['adivina']],
   ['run', 'Runas Antiguas', 'Runas', '70,68,60', 45, ['runa']],
