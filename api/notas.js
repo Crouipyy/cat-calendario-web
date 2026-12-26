@@ -3,10 +3,10 @@
 // GET  ?curso=1974-1975   lo que se importaría (sin curso: el que está activo)
 // POST { accion: 'importar', curso, publicar } | { accion: 'publicar', publicado } | { accion: 'hoja', enlace }
 
-const { ruta } = require('./lib/peticion');
-const { asegurarTablas, registrarLog } = require('./lib/db');
-const almacen = require('./lib/almacen');
-const hojas = require('./lib/hojas');
+const { ruta } = require('../lib/peticion');
+const { asegurarTablas, registrarLog } = require('../lib/db');
+const almacen = require('../lib/almacen');
+const hojas = require('../lib/hojas');
 
 const SIN_HOJA = 'Todavía no se ha dicho cuál es la hoja de notas.';
 

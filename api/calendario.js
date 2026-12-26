@@ -1,8 +1,8 @@
 // API para manejar el calendario usando MySQL como almacenamiento persistente
 const { calendarioPlantillaParaUI } = require('./calendarioPlantilla');
-const { verificarBearer, normalizarPermisos } = require('./lib/auth');
-const { obtenerConexion, asegurarTablas, registrarLog } = require('./lib/db');
-const almacen = require('./lib/almacen');
+const { verificarBearer, normalizarPermisos } = require('../lib/auth');
+const { obtenerConexion, asegurarTablas, registrarLog } = require('../lib/db');
+const almacen = require('../lib/almacen');
 
 function arrayDesdeObjetoOAgujero(arrOrObj) {
     if (arrOrObj == null) {

@@ -4,8 +4,8 @@
 // GET ?lista=1 quién está apuntado (profesorado y el juego)
 // POST         { discord, alumno, casa, curso, optativas: [], motivo }
 
-const { ruta } = require('./lib/peticion');
-const hojas = require('./lib/hojas');
+const { ruta } = require('../lib/peticion');
+const hojas = require('../lib/hojas');
 
 const FORMULARIO = process.env.FORMULARIO_OPTATIVAS || '1FAIpQLScXokdz3x_YKuo3R8-gHUnWAhRz8kZakr8ByNvHHVwaGLUwAQ';
 const direccion = 'https://docs.google.com/forms/d/e/' + FORMULARIO;
