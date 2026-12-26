@@ -56,7 +56,11 @@ function pintarBarra() {
     placa('Volver a la semana', () => irA({ modo: 'dias', semana: Math.floor(E.dia / 7) + 1 })),
     h('strong.titulo', null, Leido.dias[E.dia].nombre + ', ' + (E.dia < 7 ? '1.ª' : '2.ª') + ' semana'),
   ] : [
-    [1, 2].map(n => placa(n + (movil ? '.ª sem.' : '.ª semana'), () => irA({ semana: n, dia: (n - 1) * 7 + E.dia % 7 }), E.semana === n)),
+    [1, 2].map(n => {
+      const actual = Math.floor(Leido.ahora.indice / 7) + 1 === n, p = placa(n + (movil ? '.ª sem.' : '.ª semana'), () => irA({ semana: n, dia: (n - 1) * 7 + E.dia % 7 }), E.semana === n, { title: actual ? 'La semana de hoy' : null });
+      if (actual) p.classList.add('actual');
+      return p;
+    }),
     placa('Por cursos', () => irA({ modo: 'cursos', dia: movil ? E.dia : diaDeInteres(), curso: E.curso || (movil ? CURSOS[0] : '') })),
     dos && larga,
   ]));
@@ -94,7 +98,7 @@ function pintarVentanas() {
     const d = Leido.dias[E.dia];
     return { n, nombre: ordinal(c), debajo: clasesVistas(d, c).length === 1 ? '1 clase' : clasesVistas(d, c).length ? clasesVistas(d, c).length + ' clases' : '', d, curso: c, clases: clasesVistas(d, c), eventos: d.eventos, alNombre: () => irA({ modo: 'dias', curso: c, profe: '', semana: d.semana }), pista: 'Ver la semana de ' + ordinal(c), luz: false };
   }) : Leido.dias.slice((E.semana - 1) * 7, E.semana * 7).map((d, n) => ({
-    n, nombre: d.nombre, debajo: (d.evento || d.mes) + (d.temperatura == null || d.temperatura === '' ? '' : ', ' + d.temperatura + '°'), d, clases: clasesVistas(d), eventos: E.profe ? [] : d.eventos, alNombre: () => abrirDia(d.i), pista: 'Ver todo el ' + d.nombre.toLowerCase(), luz: d.hoy,
+    n, nombre: d.nombre, mes: d.mes, debajo: [d.evento, d.temperatura == null || d.temperatura === '' ? '' : d.temperatura + '°'].filter(Boolean).join(', '), d, clases: clasesVistas(d), eventos: E.profe ? [] : d.eventos, alNombre: () => abrirDia(d.i), pista: 'Ver todo el ' + d.nombre.toLowerCase(), luz: d.hoy,
   }));
   const elegida = E.modo === 'cursos' ? Math.max(0, CURSOS.indexOf(E.curso)) : E.dia % 7;
   const puestas = (movil ? [columnas[elegida]] : columnas).map(c => ({ c, v: sitio.appendChild(ventana(c)) }));
@@ -111,7 +115,14 @@ function pintarVentanas() {
 
 function llenar(vidrio, c, juntar) {
   const puesto = c.clases.concat(c.eventos), piezas = divisionesPuestas().concat(puesto, ratosLibres(puesto.filter(x => !x.fuera), juntar)).sort((a, b) => a.ini - b.ini);
-  meter(vaciar(vidrio), [piezas.map(p => p.division ? banda(p, c) : p.libre ? ratoLibre(p, c) : p.evento ? cristalEvento(p) : cristal(p, c)),
+  if (Estado.editar && !c.curso) c.clases.concat(c.eventos).filter(x => !x.fuera).forEach(x => {
+    // Detrás de lo que hay a cada hora, un sitio para poner otra: varios cursos pueden tener clase a la vez.
+    if (piezas.some(p => p.otra && p.ini === x.ini)) return;
+    let n = piezas.length;
+    while (n && piezas[n - 1].ini > x.ini) n--;
+    piezas.splice(n, 0, { otra: true, ini: x.ini, franja: x.franja });
+  });
+  meter(vaciar(vidrio), [piezas.map(p => p.otra ? otraClase(p, c) : p.division ? banda(p, c) : p.libre ? ratoLibre(p, c) : p.evento ? cristalEvento(p) : cristal(p, c)),
     !piezas.length && !Estado.editar && h('p.vacia', null, 'Sin clases'),
     Estado.editar && !piezas.some(p => p.libre) && h('button.cristal.nuevo', { onclick: () => abrirFormularioClase(null, c.d.i, c.curso) }, 'Poner clase')]);
 }
@@ -127,6 +138,8 @@ function banda(p, c) {
   }, h('b', null, mayuscula(texto(s.texto).toLowerCase())), s.mostrarHora && h('span', null, textoRango(s, p.franja)));
 }
 
+const otraClase = (p, c) => h('button.otra', { title: 'Poner otra clase a las ' + hora(p.ini), onclick: () => abrirFormularioClase(null, c.d.i, '', p.franja, null, p.ini) }, 'Otra a las ' + hora(p.ini));
+
 // Un hueco del horario: cristal fino y sin color. Al editar, pulsarlo pone una clase a esa hora.
 function ratoLibre(r, c) {
   const a = Leido.ahora, ahora = c.d.hoy && a.min >= r.ini && a.min < r.fin;
@@ -137,8 +150,8 @@ function ratoLibre(r, c) {
 function ventana(c) {
   const vidrio = h('div.vidrio', { onscroll: () => avisarDeMas(vidrio), ontransitionend: () => avisarDeMas(vidrio), onpointerleave: e => { if (e.pointerType === 'mouse') abrirCristal(vidrio); } });
   return h('section.ventana.v' + c.n + (c.luz ? '.hoy' : '') + '.' + ({ Otoño: 'otono' }[c.d.estacion] || c.d.estacion.toLowerCase()), { 'data-dia': c.d.i, 'data-curso': c.curso, 'aria-label': c.nombre },
-    c.luz && h('i.luz'), !c.curso && h('span.astro', { title: c.d.luna || null }, dibujoLuna(c.d.luna)),
-    h('button.nombre', { onclick: c.alNombre, title: c.pista }, h('b', null, c.nombre), c.debajo && h('em', null, c.debajo)),
+    c.luz && [h('i.luz'), h('span.cartel', null, 'Hoy')], !c.curso && h('span.astro', { title: c.d.luna || null }, dibujoLuna(c.d.luna)),
+    h('button.nombre', { onclick: c.alNombre, title: c.pista }, c.mes && h('span.mes', null, c.luz && h('i', null, 'Hoy, '), c.mes), h('b', null, c.nombre), c.debajo && h('em', null, c.debajo)),
     vidrio, h('i.mas'));
 }
 
@@ -276,7 +289,7 @@ function pintarAlfeizar() {
   if (hayCambios() || E.editar) {
     const n = E.pasos.length;
     meter(s, h('div.guardar' + (n ? '.pendiente' : ''), { role: 'status' },
-      h('span', null, !n ? E.vista === 'horario' ? enMovil() ? 'Pulsa una clase para cambiarla o un rato libre para poner otra.' : conDedo ? 'Editando. Pulsa una clase o un rato libre. Para mover una clase, mantenla pulsada.' : 'Editando. Pulsa una clase para cambiarla, arrástrala a otra ventana o pulsa un rato libre.' : 'Editando. Nada se guarda hasta que pulses Guardar.' : n === 1 ? '1 cambio sin guardar' : n + ' cambios sin guardar'),
+      h('span', null, !n ? E.vista === 'horario' ? enMovil() ? 'Pulsa una clase para cambiarla o un hueco para poner otra.' : conDedo ? 'Editando. Pulsa una clase o un hueco. Para mover una clase, mantenla pulsada.' : 'Editando. Pulsa una clase para cambiarla, arrástrala a otra ventana o pulsa un hueco para poner otra.' : 'Editando. Nada se guarda hasta que pulses Guardar.' : n === 1 ? '1 cambio sin guardar' : n + ' cambios sin guardar'),
       n ? [boton('Deshacer', () => { const q = deshacer(); pintar(); decir('Deshecho: ' + q + '.'); }), boton('Guardar', guardarTodo, 'bien')]
         : boton('Terminar', () => irA({ editar: false }))));
     return;

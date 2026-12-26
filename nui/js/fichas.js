@@ -39,7 +39,7 @@ function menuDivision(ev, franja, n, cambiarla, volver) {
 function menuClase(ev, c, volver) {
   if (conElDedo(ev)) return;
   const y = hacer => () => { hacer(); if (volver) volver(); };
-  abrirMenu(ev, [['Ver la clase', () => abrirClase(c)], ['Cambiar', () => abrirFormularioClase(c, c.dia)], ['Poner otra igual', () => abrirFormularioClase(c, c.dia, '', '', true)],
+  abrirMenu(ev, [['Ver la clase', () => abrirClase(c)], ['Cambiar', () => abrirFormularioClase(c, c.dia)], ['Otra clase a esta hora', () => abrirFormularioClase(null, c.dia, '', c.franja, null, c.ini)], ['Poner otra igual', () => abrirFormularioClase(c, c.dia, '', '', true)],
     sePuedeAnular(c) && [textoAnular(c), y(() => anularUna(c))], ['Quitar', y(() => quitarUna(c))]]);
 }
 
@@ -70,6 +70,7 @@ function abrirClase(c) {
     pie: E.puedeEditar && [
       boton('Quitar', () => { cerrarHoja(); quitarUna(c); }, 'rojo'),
       sePuedeAnular(c) && boton(textoAnular(c), () => { cerrarHoja(); anularUna(c); }),
+      !c.fuera && boton('Otra a esta hora', () => { cerrarHoja(); abrirFormularioClase(null, c.dia, '', c.franja, null, c.ini); }),
       boton('Poner otra igual', () => { cerrarHoja(); abrirFormularioClase(c, c.dia, '', '', true); }),
       boton('Cambiar', () => { cerrarHoja(); abrirFormularioClase(c, c.dia); }, 'bien'),
     ],
@@ -148,8 +149,13 @@ function abrirFormularioClase(c, dia, cursoInicial, franjaInicial, igual, minuto
   const v = Estado.visor, profesorPropio = Estado.puedeEditar && MODO === 'juego' ? texto(v.nombre) : '';
   const f = c ? {
     titulo: texto(c.crudo.titulo), asig: c.asig.id, prof: c.prof, cursos: c.cursos.slice(), dias: [c.dia], ini: c.ini, franja: c.franja, aula: c.aula, nota: c.nota, solo: !!c.solo,
-  } : { titulo: '', asig: '', prof: Estado.profe || profesorPropio, cursos: cursoInicial ? [cursoInicial] : Estado.curso ? [Estado.curso] : [], dias: [dia], ini: huecos({ hora: franjaInicial || '' }).some(x => x.ini === minuto) ? minuto : null, franja: franjaInicial || '', aula: '', nota: '', solo: false };
+  } : { titulo: '', asig: '', prof: Estado.profe || profesorPropio, cursos: cursoInicial ? [cursoInicial] : Estado.curso ? [Estado.curso] : [], dias: [dia], ini: null, franja: franjaInicial || '', aula: '', nota: '', solo: false };
   if (igual) { c = null; f.dias = []; }
+  if (!c && !igual && (huecos({ hora: f.franja }).some(x => x.ini === minuto) || Leido.dias[dia].clases.some(x => x.ini === minuto && x.franja === f.franja))) {
+    f.ini = minuto;
+    // Si el curso que se está mirando ya tiene clase a esa hora, que se elija otro.
+    if (choques(dia, { clase: { cursos: f.cursos, horaExacta: deMin(minuto) } }).some(x => x.curso)) f.cursos = [];
+  }
   const cuerpo = abrirHoja(c ? 'Cambiar la clase' : 'Clase nueva', null, {
     clase: 'formulario', fija: true, sinFoco: true, pie: [boton('Cancelar', () => cerrarHoja()), boton(c ? 'Cambiar' : 'Poner', guardar, 'bien')],
   });

@@ -52,10 +52,15 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 700; line-height: 1.1; }
 .primavera::before { background: linear-gradient(#5aa36c, #6f9a3c); }
 .verano::before { background: linear-gradient(#2f9bb8, #c79a3a); }
 .hoy::before { opacity: 0; }
+/* La ventana de hoy: un marco de luz alrededor de los cristales y un cartel de bronce encima de la luna. */
+.hoy::after { content: ""; position: absolute; top: 12.2%; left: -.5rem; right: -.5rem; bottom: 0; border-radius: .4rem; pointer-events: none; box-shadow: 0 0 0 .25rem #ffd777, 0 0 3rem .9rem #ffb93fb0, inset 0 0 1.6rem #ffcf6b88; }
+.cartel { position: absolute; z-index: 2; left: 50%; bottom: 100%; margin-bottom: 4.1rem; transform: translateX(-50%); padding: .5rem 1.9rem .6rem; border: .15rem solid #6b4312; border-radius: .4rem; background: linear-gradient(#ffe9a6, #e2b04c 55%, #b67b24); box-shadow: inset 0 0 0 .1rem #fff6cf99, 0 .3rem .8rem #000, 0 0 2.4rem .6rem #ffcf6b99; font: 700 1.9rem/1 var(--titulo); color: #3a1f06; pointer-events: none; }
 
 .nombre { position: absolute; left: -14%; width: 128%; top: 2.2%; height: 10%; display: flex; flex-direction: column; align-items: center; padding-top: 1.35rem; text-align: center; color: #f4e6c3; text-shadow: 0 0 .7rem #000, 0 .2rem .4rem #000, 0 0 1.4rem #000; }
 .nombre b { font: 700 2.25rem/1 var(--titulo); }
 .nombre em { font-size: 1.65rem; line-height: 1; margin-top: .4rem; color: #ffe2a2; }
+.mes { position: absolute; top: -1.05rem; padding: .25rem 1.1rem .3rem; border: .12rem solid #8a6427; border-radius: .3rem; background: rgba(18, 10, 4, .82); font: 700 1.4rem/1 var(--titulo); white-space: nowrap; color: var(--oro); text-shadow: none; }
+.mes i { display: none; font-style: normal; }
 .hoy .nombre b { color: var(--oro-vivo); }
 .nombre:hover b { color: #fff; }
 .astro { position: absolute; left: 50%; top: -3.75rem; width: 2.8rem; height: 2.8rem; margin-left: -1.4rem; border-radius: 50%; background: var(--plomo); box-shadow: 0 0 1rem #f6ecc488; }
@@ -97,6 +102,9 @@ button.libre:hover { background-color: rgba(255, 217, 122, .4); }
 .banda span { display: block; font-size: 1.4rem; font-weight: 700; line-height: .95; }
 .banda.ahora { border-color: #ffe08f; box-shadow: 0 0 1.6rem .3rem #ffcf6b88; }
 button.banda:hover { filter: brightness(1.12); }
+.otra { display: block; width: 100%; height: 2.5rem; margin: -.15rem 0 .65rem; border: .15rem dashed #ffe9b0; border-radius: .3rem; background: #0008; font-size: 1.5rem; font-weight: 700; line-height: 1; white-space: nowrap; color: #ffe9b0; }
+.otra::before { content: "+"; margin-right: .5rem; font: 700 1.5rem/1 var(--titulo); }
+.otra:hover { background: rgba(255, 217, 122, .4); color: #fff; }
 .cristal.ahora { border-color: #ffe08f; box-shadow: inset 0 0 0 .1rem #ffffff80, inset 0 0 1.4rem #fff3, 0 0 2.6rem .7rem #ffcf6b; z-index: 1; }
 .cristal.anulada b { text-decoration: line-through; }
 .cristal.anulada { filter: grayscale(.85) brightness(.75); }
@@ -123,6 +131,8 @@ button.banda:hover { filter: brightness(1.12); }
 .centro .placa { min-width: 15rem; }
 .placa:hover { filter: brightness(1.2); }
 .placa.puesta { filter: brightness(1.5) saturate(1.15); color: #fff3c9; }
+.actual { position: relative; }
+.actual::after { content: ""; position: absolute; left: 50%; bottom: -1.05rem; width: 1.1rem; height: 1.1rem; margin-left: -.55rem; border: .15rem solid #6b4312; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fffbe6, #ffcf6b 60%, #c98a2c); box-shadow: 0 0 1rem .2rem #ffcf6b; }
 .placa.larga span { max-width: 24rem; overflow: hidden; text-overflow: ellipsis; padding: .3rem 0; }
 .titulo { font: 700 2rem/1 var(--titulo); color: var(--oro-vivo); text-shadow: 0 .2rem .4rem #000, 0 0 1rem #000; white-space: nowrap; }
 .redonda, .bola { flex: none; width: 4.4rem; height: 4.4rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: .2rem solid #b98f43; background: radial-gradient(circle at 40% 30%, #6d4a22, #2c1a0b 75%); box-shadow: 0 .2rem .6rem #000a, inset 0 0 .6rem #0008; color: var(--oro); }
@@ -506,6 +516,10 @@ b.nota.sin { color: #6b461e88; font-weight: 600; }
 .tableta .colores .muestra { width: 4.4rem; height: 4.4rem; }
 .estrecho .anio { padding: .3rem 0 .4rem; background: linear-gradient(90deg, rgba(0,0,0,0), rgba(0,0,0,.65) 22%, rgba(0,0,0,.65) 78%, rgba(0,0,0,0)); }
 .tableta.estrecho .anio { top: 10.6rem; }
+/* Ahí arriba ya está el año: «Hoy» va en la placa del mes. */
+.tableta.estrecho .cartel { display: none; }
+.tableta.estrecho .hoy .mes { border-color: #6b4312; background: linear-gradient(#ffe9a6, #e2b04c 55%, #b67b24); box-shadow: 0 0 2rem .5rem #ffcf6b99; color: #3a1f06; }
+.tableta.estrecho .hoy .mes i { display: inline; }
 .pliego #rollo { top: 6rem; padding: 0 1.2rem 1.2rem; }
 .pliego .rollo::before, .pliego .rollo::after, .movil .rollo::before, .movil .rollo::after { display: none; }
 .pliego .rollo { max-width: 100%; width: 100%; padding: 1rem .8rem 0; border: solid transparent; border-width: 4.2rem 4.6rem 4rem; border-image: url(img/hoja.webp) 230 fill/12rem round; background: radial-gradient(ellipse at 50% 45%, #fff3d000 55%, #7a4c1a55), url(img/papel.webp) center/cover; background-origin: border-box; filter: none; box-shadow: 0 0 0 .1rem #5a3a18, 0 1rem 3rem #000c; }
@@ -522,7 +536,10 @@ b.nota.sin { color: #6b461e88; font-weight: 600; }
 .movil .ventana { left: 13.4%; width: 73.2%; top: 21.4rem; height: auto; bottom: 14.6rem; }
 .movil .ventana::before, .movil .luz { bottom: 2rem; height: auto; -webkit-clip-path: none; clip-path: none; top: 9rem; }
 .movil .astro { top: -2.6rem; width: 3.6rem; height: 3.6rem; margin-left: -1.8rem; }
+.movil .cartel { margin-bottom: 0; bottom: auto; top: -5.6rem; }
+.movil .hoy::after { top: 9.6rem; }
 .movil .nombre { top: 0; height: 9rem; padding-top: 0; justify-content: center; }
+.movil .mes { position: static; margin-bottom: .5rem; font-size: 1.6rem; }
 .movil .nombre b { font-size: 2.8rem; }
 .movil .nombre em { font-size: 1.9rem; }
 .movil .vidrio { top: 10.6rem; padding-bottom: 3rem; }
@@ -535,6 +552,7 @@ b.nota.sin { color: #6b461e88; font-weight: 600; }
 .movil .cristal .icono { top: .5rem; }
 .movil .cristal strong { font-size: 2.2rem; }
 .movil .libre { height: 4rem; font-size: 1.75rem; }
+.movil .otra, .tableta .otra { height: 3.4rem; font-size: 1.7rem; }
 .movil .banda b { font-size: 1.6rem; }
 .movil .banda span { font-size: 1.65rem; }
 .movil .libre b { font-size: 1.7rem; }
