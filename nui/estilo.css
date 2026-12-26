@@ -51,9 +51,9 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 700; line-height: 1.1; }
 .invierno::before { opacity: 0; }
 .primavera::before { background: linear-gradient(#5aa36c, #6f9a3c); }
 .verano::before { background: linear-gradient(#2f9bb8, #c79a3a); }
-.hoy::before { opacity: 0; }
+.ventana.hoy::before { opacity: 0; }
 /* La ventana de hoy: un marco de luz alrededor de los cristales y un cartel de bronce encima de la luna. */
-.hoy::after { content: ""; position: absolute; top: 12.2%; left: -.5rem; right: -.5rem; bottom: 0; border-radius: .4rem; pointer-events: none; box-shadow: 0 0 0 .25rem #ffd777, 0 0 3rem .9rem #ffb93fb0, inset 0 0 1.6rem #ffcf6b88; }
+.ventana.hoy::after { content: ""; position: absolute; top: 12.2%; left: -.5rem; right: -.5rem; bottom: 0; border-radius: .4rem; pointer-events: none; box-shadow: 0 0 0 .25rem #ffd777, 0 0 3rem .9rem #ffb93fb0, inset 0 0 1.6rem #ffcf6b88; }
 .cartel { position: absolute; z-index: 2; left: 50%; bottom: 100%; margin-bottom: 4.1rem; transform: translateX(-50%); padding: .5rem 1.9rem .6rem; border: .15rem solid #6b4312; border-radius: .4rem; background: linear-gradient(#ffe9a6, #e2b04c 55%, #b67b24); box-shadow: inset 0 0 0 .1rem #fff6cf99, 0 .3rem .8rem #000, 0 0 2.4rem .6rem #ffcf6b99; font: 700 1.9rem/1 var(--titulo); color: #3a1f06; pointer-events: none; }
 
 .nombre { position: absolute; left: -14%; width: 128%; top: 2.2%; height: 10%; display: flex; flex-direction: column; align-items: center; padding-top: 1.35rem; text-align: center; color: #f4e6c3; text-shadow: 0 0 .7rem #000, 0 .2rem .4rem #000, 0 0 1.4rem #000; }
@@ -537,7 +537,7 @@ b.nota.sin { color: #6b461e88; font-weight: 600; }
 .movil .ventana::before, .movil .luz { bottom: 2rem; height: auto; -webkit-clip-path: none; clip-path: none; top: 9rem; }
 .movil .astro { top: -2.6rem; width: 3.6rem; height: 3.6rem; margin-left: -1.8rem; }
 .movil .cartel { margin-bottom: 0; bottom: auto; top: -5.6rem; }
-.movil .hoy::after { top: 9.6rem; }
+.movil .ventana.hoy::after { top: 9.6rem; }
 .movil .nombre { top: 0; height: 9rem; padding-top: 0; justify-content: center; }
 .movil .mes { position: static; margin-bottom: .5rem; font-size: 1.6rem; }
 .movil .nombre b { font-size: 2.8rem; }
