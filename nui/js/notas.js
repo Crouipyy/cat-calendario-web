@@ -41,7 +41,7 @@ function verNotas() {
     debajo && h('p.debajo', null, debajo), mia && Number(mia.anyo) === cursoNotas && misNotas(mia), tablaNotas(filas, asignaturasDe(v && v.asignaturasPorCurso || nb.asignaturasPorCurso), mia), leyenda()] };
 }
 
-const asignaturasDe = porCurso => lista(porCurso[cursoNotas] || lista(porCurso)[cursoNotas - 1]);
+const asignaturasDe = porCurso => delCurso(porCurso, cursoNotas);
 const cursosConNotas = filas => [7, 6, 5, 4, 3, 2, 1, 0].filter(n => filas.some(f => Number(f.anyo) === n));
 const pestanasNotas = cursos => cursos.length > 0 && fichas(cursos.slice().reverse().map(n => [n, n ? n + '.º' : 'Sin curso']), cursoNotas, n => { cursoNotas = n; pintarRollo(); }, 'pestanas');
 

@@ -95,6 +95,9 @@ function preparar(cal) {
   return c;
 }
 
+// El juego manda los siete cursos como una lista, que empieza en 0.
+const delCurso = (porCurso, n) => lista(porCurso[Array.isArray(porCurso) ? n - 1 : n]);
+
 function prepararNotas(t) {
   const a = ajustesNotas();
   const n = t.notasBoletin = t.notasBoletin && !Array.isArray(t.notasBoletin) ? t.notasBoletin : {};
@@ -103,9 +106,9 @@ function prepararNotas(t) {
   if (typeof n.anioEscolarLabel !== 'string') n.anioEscolarLabel = a.anioEscolarLabelDefault;
   n.leyenda = '';
   // Las notas importadas traen sus propias asignaturas.
-  const suyas = n.importado && n.asignaturasPorCurso || {};
+  const suyas = n.importado && n.asignaturasPorCurso || a.asignaturasPorCursoDefault;
   n.asignaturasPorCurso = {};
-  for (let i = 1; i <= 7; i++) n.asignaturasPorCurso[i] = lista(n.importado ? suyas[i] || lista(suyas)[i - 1] : a.asignaturasPorCursoDefault[i] || lista(a.asignaturasPorCursoDefault)[i - 1]).slice();
+  for (let i = 1; i <= 7; i++) n.asignaturasPorCurso[i] = delCurso(suyas, i).slice();
   if (!n.exclusiones || Array.isArray(n.exclusiones)) n.exclusiones = {};
   n.filas = lista(n.filas).filter(Boolean).map(f => {
     f.characterId = Number(f.characterId) || 0;

@@ -408,6 +408,8 @@ b.nota.larga { width: auto; font-size: 1.4rem; line-height: 1.6; }
 .apuntarse { max-width: 84rem; margin: 1.6rem auto 0; }
 .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 3rem; }
 .casillas { display: grid; grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); gap: 0 1.6rem; }
+.casillas small { display: block; font-size: 1.5rem; line-height: 1.05; color: var(--tinta-suave); }
+.fijo { font-size: 2.1rem; font-weight: 700; }
 .ahora-en { padding: .8rem 1.2rem .9rem; margin-bottom: 1rem; background: #ffdf8a88; font-weight: 700; }
 .enviar { gap: 2.4rem; padding: .6rem 0 2rem; }
 .enviar a { color: #7a1a12; text-decoration: underline; }
