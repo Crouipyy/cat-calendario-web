@@ -112,7 +112,7 @@ function pintarDia(cuerpo, i) {
     meter(cuerpo, h('div.tramo' + (ahora ? '.ahora' : ''), null,
       h('div.tramo-hora', null, h('b', null, hora(f.ini)), h('span', null, 'a ' + hora(f.fin)), clima),
       h('div.tramo-clases', null,
-        clases.map(c => h('button.renglon' + (c.anulada ? '.anulada' : '') + (c.fuera ? '.fuera' : ''), { style: { '--c': c.asig.rgb }, onclick: () => luego(() => abrirClase(c)), oncontextmenu: E.puedeEditar ? ev => menuClase(ev, c, otra) : null }, icono(c.asig.id),
+        clases.map(c => h('button.renglon' + (c.anulada ? '.anulada' : '') + (c.fuera ? '.fuera' : '') + (c.asig.claro ? '.clara' : ''), { style: { '--c': c.asig.rgb }, onclick: () => luego(() => abrirClase(c)), oncontextmenu: E.puedeEditar ? ev => menuClase(ev, c, otra) : null }, icono(c.asig.id),
           h('span', null, h('strong', null, c.nombre), h('em', null, c.anulada ? 'Hoy no hay clase' : [c.prof, c.aula].filter(Boolean).join(', '))), h('span.lado', null, h('b', null, c.cursos.map(ordinal).join(' ')), h('span', null, hora(c.ini))))),
         eventos.map(e => h('button.renglon.evento', { style: { background: e.crudo.colorFondo, color: e.crudo.colorTexto, fontStyle: e.crudo.cursiva ? 'italic' : '' }, onclick: () => luego(() => E.editar ? abrirFormularioEvento(e) : abrirEvento(e)), oncontextmenu: E.puedeEditar ? ev => menuEvento(ev, e, otra) : null }, h('strong', null, e.nombre))),
         !clases.length && !eventos.length && !E.editar && h('span.nada', null, 'Libre'),
@@ -168,7 +168,7 @@ function abrirFormularioClase(c, dia, cursoInicial, franjaInicial, igual, minuto
   const sAsig = h('div'), sProf = h('div'), sCursos = h('div'), sDias = h('div'), sHoras = h('div'), sSolo = h('div'), falta = h('p.falta', { role: 'alert' });
 
   function pintarAsig() {
-    meter(vaciar(sAsig), h('div.asignaturas', null, ASIGNATURAS.filter(a => a.id !== 'otr').map(a => h('button' + (f.asig === a.id ? '.si' : ''), { style: { '--c': a.rgb }, title: a.nombre, 'aria-pressed': String(f.asig === a.id), onclick: () => {
+    meter(vaciar(sAsig), h('div.asignaturas', null, ASIGNATURAS.filter(a => a.id !== 'otr').map(a => h('button' + (f.asig === a.id ? '.si' : '') + (a.claro ? '.clara' : ''), { style: { '--c': a.rgb }, title: a.nombre, 'aria-pressed': String(f.asig === a.id), onclick: () => {
       f.asig = a.id; f.titulo = a.nombre; titulo.value = a.nombre; pintarAsig();
     } }, icono(a.id), a.corto))));
     pintarProfes();

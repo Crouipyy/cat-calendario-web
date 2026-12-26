@@ -50,12 +50,14 @@ const ASIGNATURAS = [
   ['teo', 'Teoría Mágica', 'Teoría Mágica', '62,66,150', 240, ['teoria']],
   ['ast', 'Astronomía', 'Astronomía', '142,120,20', 52, ['astronom']],
   ['ccm', 'Cuidado de Criaturas Mágicas', 'Criaturas', '150,84,10', 35, ['criatura', 'ccm']],
-  ['adi', 'Adivinación', 'Adivinación', '134,34,96', 320, ['adivina']],
+  ['adi', 'Adivinación', 'Adivinación', '255,133,216', 318, ['adivina']],
   ['run', 'Runas Antiguas', 'Runas', '70,68,60', 45, ['runa']],
   ['vue', 'Vuelo', 'Vuelo', '20,90,170', 210, ['vuelo']],
   ['mug', 'Estudios Muggles', 'Muggles', '140,56,30', 12, ['muggle', 'csmm', 'eemm']],
   ['otr', 'Otra clase', 'Otra clase', '62,72,88', 215, []],
 ].map(a => ({ id: a[0], nombre: a[1], corto: a[2], rgb: a[3], giro: a[4], claves: a[5] }));
+// Sobre un color claro, las letras van oscuras.
+ASIGNATURAS.forEach(a => { const c = a.rgb.split(','); a.claro = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11 > 140; });
 
 const ICONOS = ['enc', 'tra', 'her', 'his', 'poc', 'dca', 'teo', 'ast', 'ccm', 'adi', 'run', 'vue', 'mug', 'otr',
   'sol', 'nube', 'lluvia', 'tormenta', 'niebla', 'nieve', 'pluma', 'llave', 'engranaje', 'reloj'];
@@ -169,7 +171,7 @@ function icono(id, clase) {
   return h('span.icono' + (clase ? '.' + clase : ''), { 'aria-hidden': 'true', style: { backgroundPosition: (i % 8) / 7 * 100 + '% ' + Math.floor(i / 8) / 2 * 100 + '%' } });
 }
 
-const lacre = (asig, clase) => h('span.lacre' + (clase ? '.' + clase : ''), { style: { '--giro': asig.giro + 'deg', '--sat': asig.giro && (asig.id === 'run' || asig.id === 'otr') ? 0.35 : 1 } }, icono(asig.id));
+const lacre = (asig, clase) => h('span.lacre' + (clase ? '.' + clase : ''), { style: { '--giro': asig.giro + 'deg', '--sat': asig.giro && (asig.id === 'run' || asig.id === 'otr') ? 0.35 : asig.claro ? 0.8 : 1, '--luz': asig.claro ? 1.6 : 1 } }, icono(asig.id));
 
 function dibujoLuna(nombre) {
   const f = LUNAS[nombre] == null ? 0.5 : LUNAS[nombre], ns = 'http://www.w3.org/2000/svg';

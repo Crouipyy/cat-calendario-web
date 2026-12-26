@@ -111,6 +111,12 @@ button.banda:hover { filter: brightness(1.12); }
 .anulada strong { text-decoration: line-through; }
 .cristal.fuera { opacity: .55; }
 .cristal.cursiva strong { font-style: italic; }
+.cristal.clara { background: radial-gradient(ellipse at 50% 20%, rgba(255,255,255,.3), rgba(255,255,255,0) 60%), rgba(var(--c), .97); box-shadow: inset 0 0 0 .1rem #ffffff66, inset 0 0 1.6rem #4a154a55, 0 0 1.4rem rgba(var(--c), .6); }
+.cristal.clara.abierto { filter: none; }
+.cristal.clara.ahora { box-shadow: inset 0 0 0 .1rem #ffffff80, 0 0 2.6rem .7rem #ffcf6b; }
+.cristal.clara, .renglon.clara, .asignaturas .clara { color: #35102f; text-shadow: 0 .1rem 0 #ffffff80; }
+.renglon.clara, .asignaturas .clara { background: rgb(var(--c)); }
+.clara > .icono { filter: brightness(.5) saturate(1.3); }
 .cristal.nuevo { --c: 60, 60, 60; border-style: dashed; border-color: #ffe9b0; background: #0009; font-size: 1.8rem; font-weight: 700; }
 .cristal.hueco { opacity: .3; }
 .cristal.volando { position: fixed; z-index: 90; pointer-events: none; margin: 0; filter: brightness(1.2) drop-shadow(0 1rem 1rem #000a); }
@@ -192,7 +198,7 @@ button.banda:hover { filter: brightness(1.12); }
 .hoja-cuerpo::-webkit-scrollbar-thumb, .rollo-cuerpo::-webkit-scrollbar-thumb, .lista::-webkit-scrollbar-thumb, textarea::-webkit-scrollbar-thumb, .tabla::-webkit-scrollbar-thumb { background: #7b542999; border-radius: .5rem; }
 
 .lacre { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 5rem; height: 5rem; flex: none; }
-.lacre::before { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: url(img/sello.webp) center/contain no-repeat; filter: hue-rotate(var(--giro)) saturate(var(--sat)) drop-shadow(0 .3rem .3rem #0007); }
+.lacre::before { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: url(img/sello.webp) center/contain no-repeat; filter: hue-rotate(var(--giro)) saturate(var(--sat)) brightness(var(--luz)) drop-shadow(0 .3rem .3rem #0007); }
 .lacre .icono { position: relative; width: 62%; height: 62%; filter: drop-shadow(0 .1rem .1rem #0009); }
 .lacre.grande { width: 10rem; height: 10rem; align-self: center; margin: -7rem 0 .6rem; }
 

@@ -187,7 +187,7 @@ function avisarDeMas(v) {
 
 function cristal(c, columna) {
   const ahora = enCurso(c);
-  const pieza = h('button.cristal' + (ahora ? '.ahora.abierto' : '') + (c.anulada ? '.anulada' : '') + (c.fuera ? '.fuera' : ''), {
+  const pieza = h('button.cristal' + (ahora ? '.ahora.abierto' : '') + (c.anulada ? '.anulada' : '') + (c.fuera ? '.fuera' : '') + (c.asig.claro ? '.clara' : ''), {
     style: { '--c': c.asig.rgb }, oncontextmenu: Estado.puedeEditar ? e => menuClase(e, c) : null,
     onpointerdown: Estado.editar ? e => Arrastre.empezar(e, c, columna, pieza) : null,
   }, icono(c.asig.id), h('b', { 'data-corto': c.nombre === c.asig.nombre ? c.asig.corto : c.nombre }, hora(c.ini)), h('u', null, c.cursos.indexOf('Todos') >= 0 ? 'Todos' : c.cursos.map(ordinal).join(' ')),
