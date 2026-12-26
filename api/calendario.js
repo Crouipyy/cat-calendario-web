@@ -199,8 +199,8 @@ async function leerCalendario(paraVer) {
     }
 }
 
-// Guardar calendario en MySQL. Las notas y el curso IC no viajan por aquí: salen de la hoja de notas (api/notas.js y
-// lib/curso.js), así que se quedan siempre los que haya en la base de datos.
+// Guardar calendario en MySQL. Las notas, el curso IC y los profesores no viajan por aquí: salen de las hojas
+// (api/notas.js y lib/curso.js), así que se quedan siempre los que haya en la base de datos.
 // Cada guardado deja en el historial qué ha cambiado y quién (`autor`).
 async function guardarCalendario(datos, actualizadoPor, autor) {
     const conexion = await obtenerConexion();
@@ -211,11 +211,14 @@ async function guardarCalendario(datos, actualizadoPor, autor) {
         let previo = null;
         const guardado = await almacen.cambiar(conexion, actualizadoPor, actual => {
             previo = actual;
-            const antes = (actual && actual.tablonSecciones) || {}, boletin = antes.notasBoletin;
+            const antes = (actual && actual.tablonSecciones) || {};
             const nuevo = normalizarMesesCalendario(datos);
-            if (boletin || antes.cursoIC) {
+            // Lo que sale de las hojas no lo cambia quien guarda, venga de la web o del juego.
+            const deHojas = {};
+            ['notasBoletin', 'cursoIC', 'profesorado'].forEach(k => { if (antes[k]) deHojas[k] = antes[k]; });
+            if (Object.keys(deHojas).length) {
                 const t = nuevo.tablonSecciones;
-                nuevo.tablonSecciones = Object.assign({}, t && !Array.isArray(t) ? t : {}, boletin ? { notasBoletin: boletin } : {}, antes.cursoIC ? { cursoIC: antes.cursoIC } : {});
+                nuevo.tablonSecciones = Object.assign({}, t && !Array.isArray(t) ? t : {}, deHojas);
             }
             return nuevo;
         });

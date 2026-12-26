@@ -160,20 +160,27 @@ function abrirFormularioClase(c, dia, cursoInicial, franjaInicial, igual, minuto
     clase: 'formulario', fija: true, sinFoco: true, pie: [boton('Cancelar', () => cerrarHoja()), boton(c ? 'Cambiar' : 'Poner', guardar, 'bien')],
   });
   const titulo = entrada(f.titulo, { maxlength: 50, placeholder: 'Pociones', oninput: () => { f.titulo = titulo.value; const a = asignaturaDe(f.titulo); f.asig = a.id === 'otr' ? '' : a.id; pintarAsig(); } });
-  const prof = entrada(f.prof, { maxlength: 30, oninput: () => { f.prof = prof.value; pintarHoras(); } });
+  const prof = entrada(f.prof, { maxlength: 30, oninput: () => { f.prof = prof.value; pintarHoras(); pintarProfes(); } });
   const aula = entrada(f.aula, { maxlength: 40, placeholder: 'Mazmorras', oninput: () => { f.aula = aula.value; } });
   const nota = h('textarea', { maxlength: 200, rows: 2, oninput: () => { f.nota = nota.value; } });
   nota.value = f.nota;
+  let todos = false;
   const sAsig = h('div'), sProf = h('div'), sCursos = h('div'), sDias = h('div'), sHoras = h('div'), sSolo = h('div'), falta = h('p.falta', { role: 'alert' });
 
   function pintarAsig() {
     meter(vaciar(sAsig), h('div.asignaturas', null, ASIGNATURAS.filter(a => a.id !== 'otr').map(a => h('button' + (f.asig === a.id ? '.si' : ''), { style: { '--c': a.rgb }, title: a.nombre, 'aria-pressed': String(f.asig === a.id), onclick: () => {
       f.asig = a.id; f.titulo = a.nombre; titulo.value = a.nombre; pintarAsig();
     } }, icono(a.id), a.corto))));
-    const suyos = [];
-    Leido.dias.forEach(d => d.clases.forEach(x => { if (x.asig.id === f.asig && x.prof && suyos.indexOf(x.prof) < 0) suyos.push(x.prof); }));
+    pintarProfes();
+  }
+  // Primero, los de la asignatura; los demás, si se piden.
+  function pintarProfes() {
+    const suyos = Leido.profesores.filter(p => f.asig && Leido.deAsignatura[p].indexOf(f.asig) >= 0), faltan = Leido.profesores.length > suyos.length;
     vaciar(sProf);
-    if (f.asig && suyos.length) meter(sProf, fichas(comoOpciones(suyos.slice(0, 6)), f.prof, p => { f.prof = p; prof.value = p; pintarAsig(); pintarHoras(); }, 'pequenas'));
+    meter(sProf, fichas(comoOpciones(todos ? Leido.profesores : suyos).concat(faltan ? [['', todos ? 'Ver menos' : suyos.length ? 'Otros…' : 'Ver a todos', { 'class': 'ficha otros' }]] : []), f.prof || null, p => {
+      if (p) { f.prof = p; prof.value = p; pintarHoras(); } else todos = !todos;
+      pintarProfes();
+    }, 'pequenas'));
   }
   function pintarCursos() {
     meter(vaciar(sCursos), fichas(CURSOS.map(x => [x, ordinal(x)]).concat([['Todos', 'Todos']]), f.cursos, x => {
@@ -283,11 +290,12 @@ function abrirOrganizar(parte, dia) {
 function pintarOrganizar(cuerpo, parte, dia) {
   const otra = p => pintarOrganizar(cuerpo, p || parte, dia), arriba = cuerpo.dataset.parte === parte ? cuerpo.scrollTop : 0;
   const partes = [['dias', 'Días'], ['franjas', 'Franjas de clase'], ['estaciones', 'Estaciones'], ['climas', 'Probar climas']];
+  if (Estado.esAdmin && MODO === 'web') partes.push(['profesores', 'Profesores']);
   if (Estado.puedePublicar) partes.push(['vaciar', 'Vaciar el horario']);
   vaciar(cuerpo);
   cuerpo.dataset.parte = parte;
   meter(cuerpo, fichas(partes, parte, otra, 'pestanas'));
-  meter(cuerpo, { dias: organizarDias, franjas: organizarFranjas, estaciones: organizarEstaciones, climas: organizarClimas, vaciar: organizarVaciar }[parte](otra, dia));
+  meter(cuerpo, { dias: organizarDias, franjas: organizarFranjas, estaciones: organizarEstaciones, climas: organizarClimas, profesores: organizarProfesores, vaciar: organizarVaciar }[parte](otra, dia));
   cuerpo.scrollTop = arriba;
   const fila = cuerpo.querySelector('.fila-dia.elegida');
   if (fila && !arriba && dia > 6) fila.scrollIntoView({ block: 'center' });
@@ -385,6 +393,27 @@ function organizarClimas() {
   return h('div', null, h('p.explica', null, 'Escribe una hora de España y verás el clima que le toca. Se cambia en «Franjas de clase».'),
     h('div.en-fila', null, 'A las', t, sale),
     h('div.climas', null, Leido.franjas.map(f => h('button' + (f.clima === 'CLEAR' ? '' : '.con'), { onclick: () => { t.value = f.hora.split(' - ')[0]; ver(); } }, icono(de(f.clima)[1]), h('b', null, f.hora.replace(' - ', ' a ')), h('span', null, de(f.clima)[0])))));
+}
+
+// La lista sale de la hoja del personal; se vuelve a leer sola cada pocas horas.
+function organizarProfesores(otra) {
+  const dela = lista(Estado.cal.tablonSecciones.profesorado), enlace = entrada('', { placeholder: 'https://docs.google.com/spreadsheets/…', 'aria-label': 'Enlace de la hoja del personal' }), falta = h('p.falta', { role: 'alert' });
+  const pedir = (que, datos) => async ev => {
+    const b = ev.currentTarget;
+    b.disabled = true;
+    vaciar(falta);
+    try {
+      const r = await Conexion.preguntar('profesorado.' + que, datos && datos());
+      Conexion.juntarCon(await Conexion.leerWeb());
+      otra();
+      decir('Lista al día: ' + r.profesores + ' profesores.');
+    } catch (e) { meter(falta, e.message); b.disabled = false; }
+  };
+  const explica = h('p.explica', null, dela.length ? 'Salen de la pestaña «Profesores» de la hoja del personal y se ponen al día solos cada tres horas.' : 'Pega el enlace de la hoja del personal y saldrán todos los de su pestaña «Profesores», aunque todavía no tengan clases. Solo hace falta una vez.');
+  const todos = h('div.profesorado', null, Leido.profesores.map(p => h('p', null, h('b', null, p), h('span', null, ASIGNATURAS.filter(a => Leido.deAsignatura[p].indexOf(a.id) >= 0).map(a => a.corto).join(', ')))));
+  const hoja = [campo(dela.length ? 'Cambiar de hoja' : 'Hoja del personal', enlace), falta,
+    h('div.en-fila', null, dela.length > 0 && boton('Leerla ahora', pedir('mirar')), boton('Usar esta hoja', pedir('hoja', () => ({ enlace: enlace.value })), 'bien'))];
+  return h('div', null, explica, dela.length ? [todos, hoja] : [hoja, todos]);
 }
 
 // Quien administra el servidor sin ser del profesorado: no edita, pero puede enviar el horario a la web o vaciarlo.

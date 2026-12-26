@@ -48,12 +48,12 @@ const ASIGNATURAS = [
   ['poc', 'Pociones', 'Pociones', '6,104,78', 160, ['pocion']],
   ['dca', 'Defensa Contra las Artes Oscuras', 'Defensa', '146,22,26', 0, ['dcao', 'defensa']],
   ['teo', 'Teoría Mágica', 'Teoría Mágica', '62,66,150', 240, ['teoria']],
-  ['ast', 'Astronomía', 'Astronomía', '24,46,130', 225, ['astronom']],
+  ['ast', 'Astronomía', 'Astronomía', '142,120,20', 52, ['astronom']],
   ['ccm', 'Cuidado de Criaturas Mágicas', 'Criaturas', '150,84,10', 35, ['criatura', 'ccm']],
   ['adi', 'Adivinación', 'Adivinación', '134,34,96', 320, ['adivina']],
   ['run', 'Runas Antiguas', 'Runas', '70,68,60', 45, ['runa']],
   ['vue', 'Vuelo', 'Vuelo', '20,90,170', 210, ['vuelo']],
-  ['mug', 'Estudios Muggles', 'Muggles', '140,56,30', 12, ['muggle']],
+  ['mug', 'Estudios Muggles', 'Muggles', '140,56,30', 12, ['muggle', 'csmm']],
   ['otr', 'Otra clase', 'Otra clase', '62,72,88', 215, []],
 ].map(a => ({ id: a[0], nombre: a[1], corto: a[2], rgb: a[3], giro: a[4], claves: a[5] }));
 

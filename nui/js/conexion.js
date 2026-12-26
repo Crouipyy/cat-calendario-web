@@ -32,7 +32,7 @@ const Conexion = {
   async preguntar(que, datos) {
     const d = datos || {};
     if (MODO === 'juego') return this.alJuego((n) => window.gmod.CalPregunta(n, que, JSON.stringify(d)));
-    const partes = que.split('.'), enviar = { importar: 1, publicar: 1, hoja: 1, apuntar: 1 }[partes[1]];
+    const partes = que.split('.'), enviar = { importar: 1, publicar: 1, hoja: 1, mirar: 1, apuntar: 1 }[partes[1]];
     if (enviar) return this.pedir(partes[0], { method: 'POST', datos: Object.assign({ accion: partes[1] }, d) });
     return this.pedir(partes[0] + (partes[1] === 'lista' ? '?lista=' + (d.denuevo ? 2 : 1) : d.curso ? '?curso=' + encodeURIComponent(d.curso) : ''));
   },
