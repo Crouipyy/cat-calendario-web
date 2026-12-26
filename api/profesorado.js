@@ -1,4 +1,4 @@
-// Los profesores del calendario salen de la pestaña «Profesores» de la hoja del personal. De esa hoja solo se guardan
+// Los profesores del calendario salen de las pestañas «Profesores» y «Practicantes» de la hoja del personal. De esa hoja solo se guardan
 // el nombre del personaje y sus asignaturas.
 //
 // GET  si ya hay hoja puesta
@@ -23,5 +23,6 @@ module.exports = ruta(['GET', 'POST'], async (req, q, conectar) => {
     if (d.accion === 'hoja') await hojas.ponerAjuste(conexion, 'hoja_personal', id);
     await asegurarTablas(conexion);
     await curso.poner(conexion, cal, { profesorado }, q);
-    return { profesores: profesorado.length };
+    const practicantes = profesorado.filter(p => p.practicante).length;
+    return { profesores: profesorado.length - practicantes, practicantes };
 });

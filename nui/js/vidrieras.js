@@ -83,7 +83,7 @@ function elegirVista() {
   const E = Estado, elegir = c => { cerrarHojas(); irA(c); };
   abrirHoja('¿Qué horario quieres ver?', [
     campo('Un curso', fichas(CURSOS.map(c => [c, ordinal(c)]).concat([['', 'Todos']]), E.profe ? null : E.curso, c => elegir({ curso: c, profe: '' }))),
-    Leido.profesores.length ? campo('Las clases de', fichas(comoOpciones(Leido.profesores), E.profe || null, p => elegir({ profe: E.profe === p ? '' : p, curso: '' }), 'pequenas')) : null,
+    Leido.profesores.length ? campo('Las clases de', fichas(comoProfes(Leido.profesores), E.profe || null, p => elegir({ profe: E.profe === p ? '' : p, curso: '' }), 'pequenas')) : null,
     horaPropia() && marca('Enseñar las horas en la mía (' + zonaPropia() + '), no en la de España', E.horaLocal, cambiarZona),
   ], { sinFoco: true });
 }

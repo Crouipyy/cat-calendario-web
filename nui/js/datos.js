@@ -195,13 +195,13 @@ function leer() {
     while (b < 13 && dias[b + 1].mes === d.mes) b++;
     d.cuando = a === b ? d.mes : (i === a ? 'Principios' : i === b ? 'Finales' : 'Mediados') + ' de ' + d.mes.toLowerCase();
   });
-  const deAsignatura = todosLosProfesores(dias);
-  Leido = { franjas, dias, ahora, deAsignatura, profesores: Object.keys(deAsignatura).sort((a, b) => a.localeCompare(b, 'es')) };
+  const practicantes = [], deAsignatura = todosLosProfesores(dias, practicantes);
+  Leido = { franjas, dias, ahora, deAsignatura, practicantes, profesores: Object.keys(deAsignatura).sort((a, b) => a.localeCompare(b, 'es')) };
   return Leido;
 }
 
 // Los de la hoja del personal y los que ya dan alguna clase: { nombre: [ids de sus asignaturas] }.
-function todosLosProfesores(dias) {
+function todosLosProfesores(dias, practicantes) {
   const r = {}, clave = n => sinTildes(n).replace(/[^a-zñ ]/g, '');
   const apuntar = (n, id) => { r[n] = r[n] || []; if (id !== 'otr' && r[n].indexOf(id) < 0) r[n].push(id); };
   dias.forEach(d => d.clases.forEach(c => { if (c.prof) apuntar(c.prof, c.asig.id); }));
@@ -213,10 +213,13 @@ function todosLosProfesores(dias) {
     const suyos = conClase.filter(x => clave(x) === k), dePila = suyos.length || k.indexOf(' ') >= 0 ? [] : conClase.filter(x => clave(x).split(' ')[0] === k);
     const nombre = suyos[0] || (dePila.length === 1 ? dePila[0] : n);
     r[nombre] = r[nombre] || [];
+    if (p.practicante) practicantes.push(nombre);
     lista(p.asignaturas).forEach(a => apuntar(nombre, asignaturaDe(a).id));
   });
   return r;
 }
+
+const comoProfes = l => l.map(n => [n, n + (Leido.practicantes.indexOf(n) >= 0 ? ' (practicante)' : '')]);
 
 const esDelCurso = (c, curso) => !curso || c.cursos.indexOf(curso) >= 0 || c.cursos.indexOf('Todos') >= 0;
 

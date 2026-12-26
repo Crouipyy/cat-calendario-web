@@ -53,7 +53,7 @@ const ASIGNATURAS = [
   ['adi', 'Adivinación', 'Adivinación', '134,34,96', 320, ['adivina']],
   ['run', 'Runas Antiguas', 'Runas', '70,68,60', 45, ['runa']],
   ['vue', 'Vuelo', 'Vuelo', '20,90,170', 210, ['vuelo']],
-  ['mug', 'Estudios Muggles', 'Muggles', '140,56,30', 12, ['muggle', 'csmm']],
+  ['mug', 'Estudios Muggles', 'Muggles', '140,56,30', 12, ['muggle', 'csmm', 'eemm']],
   ['otr', 'Otra clase', 'Otra clase', '62,72,88', 215, []],
 ].map(a => ({ id: a[0], nombre: a[1], corto: a[2], rgb: a[3], giro: a[4], claves: a[5] }));
 

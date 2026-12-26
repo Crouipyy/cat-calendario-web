@@ -177,7 +177,7 @@ function abrirFormularioClase(c, dia, cursoInicial, franjaInicial, igual, minuto
   function pintarProfes() {
     const suyos = Leido.profesores.filter(p => f.asig && Leido.deAsignatura[p].indexOf(f.asig) >= 0), faltan = Leido.profesores.length > suyos.length;
     vaciar(sProf);
-    meter(sProf, fichas(comoOpciones(todos ? Leido.profesores : suyos).concat(faltan ? [['', todos ? 'Ver menos' : suyos.length ? 'Otros…' : 'Ver a todos', { 'class': 'ficha otros' }]] : []), f.prof || null, p => {
+    meter(sProf, fichas(comoProfes(todos ? Leido.profesores : suyos).concat(faltan ? [['', todos ? 'Ver menos' : suyos.length ? 'Otros…' : 'Ver a todos', { 'class': 'ficha otros' }]] : []), f.prof || null, p => {
       if (p) { f.prof = p; prof.value = p; pintarHoras(); } else todos = !todos;
       pintarProfes();
     }, 'pequenas'));
@@ -406,11 +406,11 @@ function organizarProfesores(otra) {
       const r = await Conexion.preguntar('profesorado.' + que, datos && datos());
       Conexion.juntarCon(await Conexion.leerWeb());
       otra();
-      decir('Lista al día: ' + r.profesores + ' profesores.');
+      decir('Lista al día: ' + r.profesores + ' de profesorado y ' + r.practicantes + ' de prácticas.');
     } catch (e) { meter(falta, e.message); b.disabled = false; }
   };
-  const explica = h('p.explica', null, dela.length ? 'Salen de la pestaña «Profesores» de la hoja del personal y se ponen al día solos cada tres horas.' : 'Pega el enlace de la hoja del personal y saldrán todos los de su pestaña «Profesores», aunque todavía no tengan clases. Solo hace falta una vez.');
-  const todos = h('div.profesorado', null, Leido.profesores.map(p => h('p', null, h('b', null, p), h('span', null, ASIGNATURAS.filter(a => Leido.deAsignatura[p].indexOf(a.id) >= 0).map(a => a.corto).join(', ')))));
+  const explica = h('p.explica', null, dela.length ? 'Salen de las pestañas «Profesores» y «Practicantes» de la hoja del personal y se ponen al día solos cada tres horas.' : 'Pega el enlace de la hoja del personal y saldrán todos los de sus pestañas «Profesores» y «Practicantes», aunque todavía no tengan clases. Solo hace falta una vez.');
+  const todos = h('div.profesorado', null, Leido.profesores.map(p => h('p', null, h('b', null, comoProfes([p])[0][1]), h('span', null, ASIGNATURAS.filter(a => Leido.deAsignatura[p].indexOf(a.id) >= 0).map(a => a.corto).join(', ')))));
   const hoja = [campo(dela.length ? 'Cambiar de hoja' : 'Hoja del personal', enlace), falta,
     h('div.en-fila', null, dela.length > 0 && boton('Leerla ahora', pedir('mirar')), boton('Usar esta hoja', pedir('hoja', () => ({ enlace: enlace.value })), 'bien'))];
   return h('div', null, explica, dela.length ? [todos, hoja] : [hoja, todos]);
