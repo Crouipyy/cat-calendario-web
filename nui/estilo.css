@@ -442,6 +442,20 @@ b.nota.sin { color: #6b461e88; font-weight: 600; }
 .anio span { margin-left: 1.2rem; font-style: italic; font-size: 1.8rem; color: var(--oro); }
 .promocion { text-align: center; font: 700 2.2rem var(--titulo); color: #4a1a10; padding-top: 1rem; }
 .historial { margin-top: 1rem; }
+.dia-historial h2 { margin: 1.6rem 0 .4rem; font: 700 2.1rem var(--titulo); color: #4a1a10; }
+.dia-historial h2::first-letter { text-transform: uppercase; }
+.guardado { padding: .9rem .4rem 1rem; border-top: .1rem solid #6b461e55; }
+.guardado header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 1rem; font-size: 1.9rem; }
+.guardado header span, .guardado header em, .guardado p { font-style: italic; font-size: 1.7rem; color: var(--tinta-suave); }
+.guardado header em { margin-left: auto; }
+.guardado ul { margin: .3rem 0 0; padding: 0; list-style: none; }
+.guardado li { padding: .25rem 0 .25rem 1.6rem; font-size: 1.8rem; line-height: 1.25; position: relative; overflow-wrap: anywhere; }
+.guardado li::before { content: ''; position: absolute; left: .2rem; top: 1rem; width: .8rem; height: .8rem; border-radius: 50%; background: #8a6a2c; }
+.guardado li.pone::before { background: #2f6b33; } .guardado li.pone b { color: #285c2c; }
+.guardado li.quita::before, .guardado li.borra::before { background: #9b231c; } .guardado li.quita b, .guardado li.borra b { color: #8d1b17; }
+.guardado li.mueve::before { background: #2f5486; } .guardado li.mueve b { color: #294a78; }
+.guardado .boton { margin-top: .6rem; }
+.en-fila.centrada { justify-content: center; padding: 1.4rem 0; }
 .hecho { display: flex; align-items: center; flex-wrap: wrap; gap: .2rem 1.6rem; padding: .7rem .4rem; border-bottom: .1rem solid #6b461e44; }
 .hecho b { width: 20rem; }
 .hecho > span { flex: 1; }

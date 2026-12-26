@@ -1,9 +1,10 @@
 // API para manejar el calendario usando MySQL como almacenamiento persistente
 const { calendarioPlantillaParaUI } = require('./calendarioPlantilla');
 const { verificarBearer, normalizarPermisos } = require('../lib/auth');
-const { obtenerConexion, asegurarTablas, registrarLog } = require('../lib/db');
+const { obtenerConexion, asegurarTablas } = require('../lib/db');
 const almacen = require('../lib/almacen');
 const curso = require('../lib/curso');
+const { apuntarCambios } = require('../lib/historial');
 
 function arrayDesdeObjetoOAgujero(arrOrObj) {
     if (arrOrObj == null) {
@@ -200,13 +201,16 @@ async function leerCalendario(paraVer) {
 
 // Guardar calendario en MySQL. Las notas y el curso IC no viajan por aquí: salen de la hoja de notas (api/notas.js y
 // lib/curso.js), así que se quedan siempre los que haya en la base de datos.
-async function guardarCalendario(datos, actualizadoPor = 'web') {
+// Cada guardado deja en el historial qué ha cambiado y quién (`autor`).
+async function guardarCalendario(datos, actualizadoPor, autor) {
     const conexion = await obtenerConexion();
     if (!conexion) {
         return null;
     }
     try {
-        return await almacen.cambiar(conexion, actualizadoPor, actual => {
+        let previo = null;
+        const guardado = await almacen.cambiar(conexion, actualizadoPor, actual => {
+            previo = actual;
             const antes = (actual && actual.tablonSecciones) || {}, boletin = antes.notasBoletin;
             const nuevo = normalizarMesesCalendario(datos);
             if (boletin || antes.cursoIC) {
@@ -215,6 +219,15 @@ async function guardarCalendario(datos, actualizadoPor = 'web') {
             }
             return nuevo;
         });
+        if (guardado) {
+            try {
+                await asegurarTablas(conexion);
+                await apuntarCambios(conexion, autor, previo, guardado);
+            } catch (e) {
+                console.warn('[API] No se pudo apuntar el cambio en el historial:', e.message);
+            }
+        }
+        return guardado;
     } catch (error) {
         console.error('[API] Error guardando calendario en MySQL:', error);
         return null;
@@ -369,26 +382,14 @@ module.exports = async function handler(req, res) {
             }
 
             try {
-                const guardado = await guardarCalendario(calendario, actualizadoPor);
+                // El juego dice qué personas han hecho los cambios que sube.
+                const autores = syncOk && Array.isArray(req.body.autores) ? req.body.autores.filter(a => typeof a === 'string' && a.trim()).map(a => a.trim()) : [];
+                const guardado = await guardarCalendario(calendario, actualizadoPor, {
+                    nombre: syncOk ? autores.join(', ').slice(0, 64) || 'gmod' : actualizadoPor,
+                    rol: syncOk ? 'gmod' : (decoded && decoded.rol) || 'web'
+                });
                 
                 if (guardado) {
-                    try {
-                        const logConn = await obtenerConexion();
-
-                        if (logConn) {
-                            await asegurarTablas(logConn);
-                            await registrarLog(logConn, {
-                                username: actualizadoPor,
-                                rol: syncOk ? 'gmod' : (decoded && decoded.rol ? decoded.rol : 'web'),
-                                accion: 'guardar_calendario',
-                                detalles: 'Calendario OOC/web actualizado (ts=' + guardado.ultimaActualizacion + ')'
-                            });
-                            await logConn.end();
-                        }
-                    } catch (logErr) {
-                        console.warn('[API] No se pudo registrar log de calendario:', logErr.message);
-                    }
-
                     return res.status(200).json({
                         success: true,
                         message: 'Calendario guardado correctamente',

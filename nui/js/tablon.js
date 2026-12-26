@@ -120,28 +120,70 @@ function tablonTexto(cual) {
 
 /* ---------- Cuentas e historial (solo web) ---------- */
 
-let cuentas = { que: 'usuarios', datos: null, busca: '' };
+let cuentas = { que: 'usuarios', datos: null, busca: '', total: 0 };
 
-async function traerCuentas() {
-  const que = cuentas.que;
+const HECHOS = {
+  'importar_notas': 'Importa las notas', 'publicar_notas': 'Publica las notas', 'ocultar_notas': 'Oculta las notas', 'hoja_de_notas': 'Cambia la hoja de notas',
+  'Crear usuario': 'Crea una cuenta', 'Actualizar usuario': 'Cambia una cuenta', 'Eliminar usuario': 'Borra una cuenta', 'Bootstrap admin': 'Crea la primera cuenta',
+};
+const POR_PAGINA = 60;
+
+// mas: añade los siguientes a los que ya se ven, en vez de empezar de nuevo.
+async function traerCuentas(mas) {
+  const pedido = cuentas;
   try {
-    const d = que === 'usuarios' ? (await Conexion.pedir('usuarios')).usuarios : (await Conexion.pedir('logs?limit=80&q=' + encodeURIComponent(cuentas.busca))).logs;
-    if (cuentas.que !== que) return;
-    cuentas.datos = d || [];
-  } catch (e) { cuentas.datos = []; decir(e.message, true); }
-  if (Estado.vista === 'cuentas') pintarRollo();
+    if (cuentas.que === 'usuarios') pedido.datos = (await Conexion.pedir('usuarios')).usuarios || [];
+    else {
+      const r = await Conexion.pedir('logs?limit=' + POR_PAGINA + '&offset=' + (mas ? pedido.datos.length : 0) + '&q=' + encodeURIComponent(pedido.busca));
+      pedido.datos = (mas ? pedido.datos : []).concat(r.logs || []);
+      pedido.total = Number(r.total) || pedido.datos.length;
+      // La web completa los guardados antiguos poco a poco: mientras queden, se vuelve a pedir.
+      const quedan = Number(r.pendientes) || 0;
+      if (quedan && !mas && quedan !== pedido.quedaban) {
+        pedido.quedaban = quedan;
+        setTimeout(() => { if (cuentas === pedido && Estado.vista === 'cuentas' && pedido.datos.length <= POR_PAGINA) traerCuentas(); }, 300);
+      }
+    }
+  } catch (e) { pedido.datos = pedido.datos || []; decir(e.message, true); }
+  if (Estado.vista === 'cuentas' && cuentas === pedido) pintarRollo();
+}
+
+// Los guardados seguidos de una misma persona van juntos, separados por días.
+function verHistorial(lista) {
+  const dias = [];
+  lista.forEach(l => {
+    const f = new Date(l.fecha), dia = f.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    let d = dias[dias.length - 1];
+    if (!d || d.dia !== dia) dias.push(d = { dia, hechos: [] });
+    const guardado = l.accion === 'calendario' || l.accion === 'guardar_calendario', ultimo = d.hechos[d.hechos.length - 1];
+    const lineas = guardado ? (l.accion === 'calendario' && l.detalles ? l.detalles.split('\n') : []) : [(HECHOS[l.accion] || texto(l.accion)) + (l.detalles ? ': ' + l.detalles : '.')];
+    if (ultimo && ultimo.quien === l.username && ultimo.rol === l.rol && ultimo.desde - f < 900000 && !!lineas.length === !!ultimo.lineas.length) {
+      ultimo.lineas = ultimo.lineas.concat(lineas);
+      ultimo.desde = f;
+    } else d.hechos.push({ quien: l.username, rol: l.rol, hasta: f, desde: f, lineas, espera: l.accion === 'guardar_calendario' });
+  });
+  const hora = f => f.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  const linea = t => { const p = /^(Pone|Quita|Cambia|Mueve|Borra) /.exec(t); return h('li.' + (p ? p[1].toLowerCase() : 'otro'), null, p ? h('b', null, p[1]) : null, p ? ' ' + t.slice(p[0].length) : t); };
+  return dias.map(d => h('section.dia-historial', null, h('h2', null, d.dia), d.hechos.map(x => {
+    const quien = x.quien === 'gmod' ? 'Desde el juego' : x.quien === 'web' ? 'La web' : x.quien, resto = x.lineas.slice(8);
+    const ul = h('ul', null, x.lineas.slice(0, 8).map(linea));
+    const todos = resto.length ? boton('Ver los ' + resto.length + ' cambios restantes', () => { meter(ul, resto.map(linea)); todos.remove(); }, 'chico') : null;
+    return h('article.guardado', null, h('header', null, h('b', null, quien), x.rol === 'gmod' && x.quien !== 'gmod' ? h('span', null, 'desde el juego') : null, h('em', null, hora(x.desde) === hora(x.hasta) ? hora(x.hasta) : 'de ' + hora(x.desde) + ' a ' + hora(x.hasta))),
+      x.lineas.length ? ul : h('p', null, x.espera ? 'Buscando qué cambió…' : 'Guardó el calendario. De entonces no hay copia para saber qué cambió.'), todos);
+  })));
 }
 
 function verCuentas() {
   if (!Estado.esAdmin) { Estado.vista = 'horario'; setTimeout(pintar); return { titulo: '', cuerpo: null }; }
   if (!cuentas.datos) traerCuentas();
   const d = cuentas.datos;
-  const busca = entrada(cuentas.busca, { placeholder: 'Buscar por usuario o cambio', onchange: () => { cuentas.busca = busca.value; cuentas.datos = null; pintarRollo(); } });
+  const buscar = () => { cuentas = { que: 'logs', datos: null, busca: busca.value.trim(), total: 0 }; pintarRollo(); };
+  const busca = entrada(cuentas.busca, { placeholder: 'Busca una clase, un profesor o una cuenta', onkeydown: e => { if (e.key === 'Enter') buscar(); } });
   return {
     titulo: 'Cuentas de la web',
-    pestanas: fichas([['usuarios', 'Cuentas'], ['logs', 'Historial']], cuentas.que, q => { cuentas = { que: q, datos: null, busca: '' }; pintarRollo(); }, 'pestanas'),
-    cuerpo: cuentas.que === 'logs' ? [h('div.en-fila', null, busca, boton('Actualizar', () => { cuentas.busca = busca.value; cuentas.datos = null; pintarRollo(); })), !d ? h('p.vacio', null, 'Buscando…') : !d.length ? h('p.vacio', null, 'No hay nada en el historial con esa búsqueda.') : h('div.historial', null, d.map(l => h('div.hecho', null,
-      h('b', null, l.username), h('span', null, texto(l.accion).replace(/_/g, ' ')), h('em', null, new Date(l.fecha).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' })), l.detalles && h('small', null, typeof l.detalles === 'string' ? l.detalles : JSON.stringify(l.detalles)))))]
+    pestanas: fichas([['usuarios', 'Cuentas'], ['logs', 'Historial']], cuentas.que, q => { cuentas = { que: q, datos: null, busca: '', total: 0 }; pintarRollo(); }, 'pestanas'),
+    cuerpo: cuentas.que === 'logs' ? [h('div.en-fila', null, busca, boton('Buscar', buscar)), !d ? h('p.vacio', null, 'Buscando…') : !d.length ? h('p.vacio', null, 'No hay nada en el historial con esa búsqueda.') : h('div.historial', null, verHistorial(d)),
+      d && d.length < cuentas.total ? h('div.en-fila.centrada', null, boton('Ver más antiguos', () => traerCuentas(true))) : null]
       : !d ? h('p.vacio', null, 'Buscando…') : [h('div.barra-notas', null, h('span', null, d.length === 1 ? '1 cuenta' : d.length + ' cuentas'), boton('Crear cuenta', abrirCuentaNueva, 'bien')),
         h('div.historial', null, d.map(u => h('div.hecho', null, h('b', null, u.username), h('span', null, u.rol === 'admin' ? 'Administración' : 'Profesorado'), h('div.en-fila', null,
           u.username !== Estado.usuario.username && boton(u.rol === 'admin' ? 'Pasar a profesorado' : 'Pasar a administración', () => hacerCuenta(u.username, 'PUT', { rol: u.rol === 'admin' ? 'profesor' : 'admin' }, 'Permisos de ' + u.username + ' cambiados.'), 'chico'),

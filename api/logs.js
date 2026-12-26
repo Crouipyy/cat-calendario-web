@@ -5,6 +5,7 @@
 
 const { obtenerConexion, asegurarTablas } = require('../lib/db');
 const { exigirAdmin } = require('../lib/auth');
+const { completarAntiguos } = require('../lib/historial');
 
 module.exports = async function handler(req, res) {
     res.setHeader('Access-Control-Allow-Origin', '*');
@@ -39,11 +40,17 @@ module.exports = async function handler(req, res) {
         let offset = parseInt((req.query && req.query.offset) || '0', 10);
         if (!Number.isFinite(offset) || offset < 0) offset = 0;
 
-        const where = [];
+        let pendientes = 0;
+        if (!offset) {
+            try { pendientes = await completarAntiguos(conexion); } catch (e) { console.warn('[api/logs] No se han podido completar los guardados antiguos:', e.message); }
+        }
+
+        // Los guardados que no cambiaron nada no salen.
+        const where = ["NOT (accion = 'calendario' AND detalles <=> '')"];
         const params = [];
         if (q) {
             where.push('(username LIKE ? OR accion LIKE ? OR detalles LIKE ?)');
-            const like = '%' + q + '%';
+            const like = '%' + q.replace(/[\\%_]/g, '\\$&') + '%';
             params.push(like, like, like);
         }
         if (desde) {
@@ -73,6 +80,7 @@ module.exports = async function handler(req, res) {
             total,
             limit,
             offset,
+            pendientes,
             logs: rows || []
         });
     } catch (error) {
