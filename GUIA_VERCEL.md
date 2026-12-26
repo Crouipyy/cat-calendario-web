@@ -25,9 +25,10 @@ cat_calendario/
 │   └── config.js          # GET /api/config
 ├── nui/                    # Interfaz web (HTML, CSS, JS)
 │   ├── index.html
-│   ├── script.js
-│   ├── style.css
-│   └── img/
+│   ├── estilo.css
+│   ├── js/                 # base, datos, conexion, pantalla, vidrieras, fichas, tablon, inicio
+│   ├── img/
+│   └── fuentes/
 ├── web-server/             # (Opcional, para desarrollo local)
 │   └── users.json
 ├── calendario_data.json    # Datos del calendario

@@ -21,10 +21,10 @@ ui_page 'nui/index.html'
 
 files {
     'nui/index.html',
-    'nui/script.js',
-    'nui/style.css',
-    'nui/img/*.png',
-    'nui/img/*.svg',
+    'nui/estilo.css',
+    'nui/js/*.js',
+    'nui/img/*.webp',
+    'nui/fuentes/*.woff2',
 }
 
 -- Añade esta línea para permitir acceso a archivos

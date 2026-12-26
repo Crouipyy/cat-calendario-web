@@ -18,6 +18,7 @@ app.use(bodyParser.urlencoded({ extended: true }));
 // Servir archivos estáticos (HTML, CSS, JS, imágenes)
 const staticPath = path.join(__dirname, '../nui');
 app.use('/static', express.static(staticPath));
+app.use('/nui', express.static(staticPath));
 
 // Ruta para servir el HTML principal
 app.get('/', (req, res) => {
@@ -35,12 +36,12 @@ app.get('/web', (req, res) => {
     if (fs.existsSync(htmlPath)) {
         let html = fs.readFileSync(htmlPath, 'utf8');
         // Inyectar script para modo web
-        html = html.replace('</body>', `
+        html = html.replace('<script src="js/base.js">', `
             <script>
                 window.MODO_WEB = true;
                 window.API_URL = 'http://${req.get('host')}';
             </script>
-        </body>`);
+            <script src="js/base.js">`);
         res.send(html);
     } else {
         res.status(404).send('Archivo no encontrado');

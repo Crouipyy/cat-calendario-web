@@ -384,8 +384,17 @@ module.exports = async function handler(req, res) {
                 const syncHeaderRawGet = req.headers['x-catcal-sync-token'];
                 const syncHeaderGet = typeof syncHeaderRawGet === 'string' ? syncHeaderRawGet.trim() : '';
                 const syncOkGet = syncSecretGet !== '' && syncHeaderGet !== '' && syncHeaderGet === syncSecretGet;
-                const browserGet = !!(req.headers.origin || req.headers.referer);
-                const payloadCal = (puedeVerBoletinCompleto(decodedGet) || syncOkGet || !browserGet)
+
+                // Clave del juego equivocada: avisar con 401 en vez de mandar el boletín vacío. El juego lo daría
+                // por bueno y, al guardar, pisaría las notas puestas en la web.
+                if (syncHeaderGet !== '' && !syncOkGet) {
+                    return res.status(401).json({
+                        error: 'La clave X-CatCal-Sync-Token no coincide con CAT_CAL_SYNC_SECRET'
+                    });
+                }
+
+                // El boletín completo solo lo ven las cuentas que editan (Bearer) y el juego (con su clave).
+                const payloadCal = (puedeVerBoletinCompleto(decodedGet) || syncOkGet)
                     ? calendario
                     : sanitizarCalendarioPublico(calendario);
 
@@ -485,6 +494,14 @@ module.exports = async function handler(req, res) {
                         error: 'El calendario fue modificado por otra persona. Recarga antes de guardar.',
                         ultimaActualizacion: serverTs
                     });
+                }
+
+                // Quien leyó sin sesión recibió el boletín vacío: si guarda, no puede llevarse por delante las notas.
+                const boletin = c => (c && c.tablonSecciones && c.tablonSecciones.notasBoletin) || null;
+                const cuantas = b => Object.keys((b && b.filas) || {}).length;
+                if (cuantas(boletin(actual)) > 1 && cuantas(boletin(calendario)) === 0) {
+                    calendario.tablonSecciones = calendario.tablonSecciones || {};
+                    calendario.tablonSecciones.notasBoletin = Object.assign({}, boletin(calendario) || boletin(actual), { filas: boletin(actual).filas });
                 }
             }
 
