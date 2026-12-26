@@ -185,7 +185,8 @@ function dibujoLuna(nombre) {
   return svg;
 }
 
+// Con «suelto», la clave va tal cual, sin el prefijo del calendario.
 const guardado = {
-  leer(k) { try { return localStorage.getItem('catcal_' + k); } catch (e) { return null; } },
-  poner(k, v) { try { if (v == null) localStorage.removeItem('catcal_' + k); else localStorage.setItem('catcal_' + k, v); } catch (e) { /* sin almacenamiento */ } },
+  leer(k, suelto) { try { return localStorage.getItem(suelto ? k : 'catcal_' + k); } catch (e) { return null; } },
+  poner(k, v, suelto) { try { if (v == null) localStorage.removeItem(suelto ? k : 'catcal_' + k); else localStorage.setItem(suelto ? k : 'catcal_' + k, v); } catch (e) { /* sin almacenamiento */ } },
 };

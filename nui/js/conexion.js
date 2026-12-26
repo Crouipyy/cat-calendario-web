@@ -5,7 +5,7 @@
 const MODO = window.MODO_GMOD ? 'juego' : location.href.indexOf('cfx-nui') >= 0 ? 'fivem' : 'web';
 
 const Conexion = {
-  llave: MODO === 'web' ? localStorage.getItem('calendario_token') : null,
+  llave: MODO === 'web' ? guardado.leer('calendario_token', true) : null,
   guardando: false, preguntado: 0, empezado: false,
 
   async pedir(ruta, opciones) {
@@ -34,7 +34,7 @@ const Conexion = {
 
   olvidarSesion() {
     this.llave = null;
-    localStorage.removeItem('calendario_token');
+    guardado.poner('calendario_token', null, true);
     this.ponerUsuario(null);
   },
 
@@ -95,7 +95,7 @@ const Conexion = {
   async entrar(usuario, clave) {
     const d = await this.pedir('login', { method: 'POST', datos: { username: usuario, password: clave } });
     this.llave = d.token;
-    localStorage.setItem('calendario_token', d.token);
+    guardado.poner('calendario_token', d.token, true);
     this.ponerUsuario(d.usuario);
     // El boletín completo solo lo recibe quien ha entrado, así que hay que pedir el calendario otra vez.
     await this.cargarWeb();
