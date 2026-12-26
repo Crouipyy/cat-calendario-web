@@ -7,6 +7,8 @@ const MODO = window.MODO_GMOD ? 'juego' : location.href.indexOf('cfx-nui') >= 0 
 const Conexion = {
   llave: MODO === 'web' ? guardado.leer('calendario_token', true) : null,
   guardando: false, preguntado: 0, empezado: false,
+  contestar: null, // en el juego, quien espera la respuesta a un guardado
+  enEspera: null, // en el juego, lo último que ha llegado mientras había una hoja abierta
 
   async pedir(ruta, opciones) {
     const o = Object.assign({ cache: 'no-store', headers: {} }, opciones);
@@ -112,30 +114,66 @@ const Conexion = {
     quitarPasados(Estado.cal);
     try {
       if (MODO === 'web') await this.guardarWeb();
-      else if (MODO === 'juego') window.gmod.CalGuardar(JSON.stringify({ calendario: Estado.cal }));
-      else await fetch('https://cat_calendario/guardarCambios', { method: 'POST', body: JSON.stringify({ calendario: Estado.cal }) });
-      Estado.base = copia(Estado.cal);
-      Estado.pasos = [];
+      else if (MODO === 'juego') await this.guardarJuego();
+      else {
+        const enviado = copia(Estado.cal);
+        await fetch('https://cat_calendario/guardarCambios', { method: 'POST', body: JSON.stringify({ calendario: enviado }) });
+        this.darPorGuardado(enviado);
+      }
       leer();
       alGuardar();
-      decir(MODO === 'juego' ? 'Guardado. El servidor lo confirma con un aviso.' : 'Calendario guardado.');
+      decir('Calendario guardado.');
     } catch (e) {
       if (e.estado === 401) { this.olvidarSesion(); Estado.puedeEditar = Estado.editar = true; pedirSesion('Tu sesión ha caducado. Entra otra vez y guarda: tus cambios siguen aquí.', true); } else decir(e.message, true);
     }
     this.guardando = false;
   },
 
+  // Lo que se haya cambiado mientras se guardaba sigue contando como sin guardar.
+  darPorGuardado(enviado) {
+    const antes = JSON.stringify(enviado);
+    Estado.base = enviado;
+    Estado.pasos = JSON.stringify(Estado.cal) === antes ? [] : [{ que: 'Cambios sin guardar', antes }];
+  },
+
   async guardarWeb() {
     for (let intento = 0; ; intento++) {
+      const enviado = copia(Estado.cal);
       try {
-        const d = await this.pedir('calendario', { method: 'POST', datos: { calendario: Estado.cal, ultimaActualizacion: Estado.cal.ultimaActualizacion } });
-        Estado.cal.ultimaActualizacion = d.ultimaActualizacion || Estado.cal.ultimaActualizacion;
+        const d = await this.pedir('calendario', { method: 'POST', datos: { calendario: enviado, ultimaActualizacion: enviado.ultimaActualizacion } });
+        enviado.ultimaActualizacion = Estado.cal.ultimaActualizacion = d.ultimaActualizacion || enviado.ultimaActualizacion;
+        this.darPorGuardado(enviado);
         return;
       } catch (e) {
         if (e.estado !== 409 || intento > 2) throw e;
         this.juntarCon(await this.leerWeb());
       }
     }
+  },
+
+  // El servidor contesta con el calendario ya guardado, que trae también lo que hayan cambiado otros.
+  async guardarJuego() {
+    const enviado = copia(Estado.cal);
+    const d = await new Promise((bien, mal) => {
+      const limite = setTimeout(() => { this.contestar = null; mal(new Error('El servidor no ha contestado. Tus cambios siguen aquí: prueba a guardar otra vez.')); }, 15000);
+      this.contestar = r => { clearTimeout(limite); this.contestar = null; if (r.bien) bien(r); else mal(new Error(r.mensaje || 'No se ha podido guardar.')); };
+      window.gmod.CalGuardar(JSON.stringify({ rev: Estado.rev, calendario: enviado }));
+    });
+    this.darPorGuardado(enviado);
+    this.juntarCon(d.calendario);
+    Estado.rev = d.rev;
+  },
+
+  // Otra persona ha cambiado el calendario con este abierto en el juego.
+  actualizar(d) {
+    if (d.rev <= Estado.rev) return;
+    if (this.guardando || !pantallaLibre()) { this.enEspera = d; return; }
+    this.enEspera = null;
+    if (Estado.puedeEditar) this.juntarCon(d.calendario); else this.recibir(d.calendario);
+    Estado.rev = d.rev;
+    Estado.notasAlumno = d.notasVistaAlumno || null;
+    alCargar();
+    if (hayCambios()) decir('Otra persona ha guardado cambios. Los tuyos siguen aquí, sin guardar.');
   },
 
   cerrar() {
@@ -150,17 +188,25 @@ window.addEventListener('message', ev => {
   if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { return; } }
   if (!d || !d.action || MODO === 'web') return;
   if (d.action === 'cerrarCalendario') { document.body.style.display = 'none'; return; }
-  if (d.action !== 'abrirCalendario' && d.action !== 'actualizarCalendario') return;
-  document.body.style.display = '';
-  if (d.action === 'abrirCalendario') {
-    Estado.puedeEditar = !!d.esProfesor;
-    Estado.puedePublicar = !!d.puedePublicarTablon;
-    Estado.config = d.config || {};
-    Estado.visor = d.contextoVisor || {};
-    Estado.notasAlumno = d.notasVistaAlumno || null;
-    Estado.titulo = d.tituloVentana || '';
-    Estado.desfaseSemana = Number(d.desfaseSemana) || 0;
+  if (d.action === 'avisoCalendario') { decir(d.mensaje, d.mal); return; }
+  if (d.action === 'calendarioGuardado') {
+    if (Conexion.contestar) Conexion.contestar(d); else if (d.bien) Conexion.actualizar(d);
+    return;
   }
+  if (d.action === 'actualizarCalendario') { Conexion.actualizar(d); return; }
+  if (d.action !== 'abrirCalendario') return;
+  document.body.style.display = '';
+  Estado.puedeEditar = !!d.esProfesor;
+  Estado.puedePublicar = !!d.puedePublicarTablon;
+  Estado.config = d.config || {};
+  Estado.visor = d.contextoVisor || {};
+  Estado.notasAlumno = d.notasVistaAlumno || null;
+  Estado.titulo = d.tituloVentana || '';
+  Estado.desfaseSemana = Number(d.desfaseSemana) || 0;
+  Estado.rev = Number(d.rev) || 0;
   Conexion.recibir(d.calendario || {});
-  alCargar(d.action === 'abrirCalendario');
+  alCargar(true);
+  if (MODO === 'juego') window.gmod.CalListo();
 });
+
+if (MODO === 'juego') setInterval(() => { if (Conexion.enEspera) Conexion.actualizar(Conexion.enEspera); }, 1000);

@@ -140,17 +140,22 @@ function cerrarLista() {
   if (listaAbierta) { listaAbierta.remove(); listaAbierta = null; }
 }
 
+// Debajo de «ancla», o encima si abajo no cabe.
+function colocarJunto(l, ancla) {
+  const r = ancla.getBoundingClientRect(), alto = l.offsetHeight;
+  l.style.left = Math.max(6, Math.min(innerWidth - l.offsetWidth - 6, r.left)) + 'px';
+  l.style.top = (r.bottom + alto + 6 > innerHeight && r.top > innerHeight / 2 ? Math.max(6, r.top - alto - 3) : Math.min(r.bottom + 3, innerHeight - alto - 6)) + 'px';
+}
+
 function abrirLista(ancla, opciones, actual, alElegir, clase) {
   cerrarLista();
   const l = listaAbierta = h('div.lista' + (clase ? '.' + clase : ''), { role: 'listbox' }, opciones.map(o =>
     h('button' + (o[0] === actual ? '.si' : ''), { role: 'option', 'aria-selected': String(o[0] === actual), onclick: () => { cerrarLista(); ancla.focus({ preventScroll: true }); alElegir(o[0]); } }, o[1])));
   document.body.appendChild(l);
-  const r = ancla.getBoundingClientRect(), alto = l.offsetHeight, ancho = Math.max(l.offsetWidth, clase ? 0 : r.width);
-  l.style.minWidth = clase ? '' : r.width + 'px';
-  l.style.left = Math.max(6, Math.min(innerWidth - ancho - 6, r.left)) + 'px';
-  l.style.top = (r.bottom + alto + 6 > innerHeight && r.top > innerHeight / 2 ? Math.max(6, r.top - alto - 3) : Math.min(r.bottom + 3, innerHeight - alto - 6)) + 'px';
+  l.style.minWidth = clase ? '' : ancla.getBoundingClientRect().width + 'px';
+  colocarJunto(l, ancla);
   const si = l.querySelector('.si') || l.firstChild;
-  if (si) { si.focus({ preventScroll: true }); l.scrollTop = si.offsetTop - alto / 2; }
+  if (si) { si.focus({ preventScroll: true }); l.scrollTop = si.offsetTop - l.offsetHeight / 2; }
 }
 
 document.addEventListener('mousedown', e => { if (listaAbierta && !listaAbierta.contains(e.target)) cerrarLista(); }, true);
@@ -163,6 +168,102 @@ function desplegable(opciones, valor, alCambiar, attr) {
 
 const comoOpciones = l => l.map(x => [x, x]);
 
+/* Rueda de color: el tono da la vuelta, el blanco está en el centro y la barra de abajo oscurece hasta el negro. */
+
+const dosCifras = n => ('0' + Math.round(n).toString(16)).slice(-2);
+
+function deTono(t, s, v) { // tono 0-360, saturación y brillo 0-1
+  const c = n => { const k = (n + t / 60) % 6; return v * (1 - s * Math.max(0, Math.min(k, 4 - k, 1))); };
+  return [c(5) * 255, c(3) * 255, c(1) * 255];
+}
+
+function aTono(hex) {
+  const n = /^#[0-9a-f]{6}$/i.test(hex) ? parseInt(hex.slice(1), 16) : 0xffffff, r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  const v = Math.max(r, g, b), d = v - Math.min(r, g, b);
+  const t = !d ? 0 : v === r ? (g - b) / d : v === g ? 2 + (b - r) / d : 4 + (r - g) / d;
+  return [(t * 60 + 360) % 360, v ? d / v : 0, v];
+}
+
+let ruedaPintada = null;
+
+function pintarRueda() {
+  if (ruedaPintada) return ruedaPintada;
+  const L = 320, c = ruedaPintada = h('canvas', { width: L, height: L }), x = c.getContext('2d'), im = x.createImageData(L, L), R = L / 2;
+  for (let j = 0; j < L; j++) for (let i = 0; i < L; i++) {
+    const a = i + .5 - R, b = j + .5 - R, l = Math.sqrt(a * a + b * b), p = (j * L + i) * 4;
+    if (l > R) continue;
+    const col = deTono((Math.atan2(b, a) * 180 / Math.PI + 450) % 360, Math.min(1, l / (R - 2)), 1);
+    im.data[p] = col[0]; im.data[p + 1] = col[1]; im.data[p + 2] = col[2]; im.data[p + 3] = 255 * Math.min(1, R - l);
+  }
+  x.putImageData(im, 0, 0);
+  return c;
+}
+
+function abrirRueda(ancla, valor, alCambiar) {
+  cerrarLista();
+  let [t, s, v] = aTono(valor);
+  const punto = h('i.punto'), sombra = h('i.sombra'), tirador = h('i.punto');
+  const rueda = h('div.disco', { tabindex: '0', role: 'slider', 'aria-label': 'Tono y saturación' }, pintarRueda(), sombra, punto);
+  const barra = h('div.brillo', { tabindex: '0', role: 'slider', 'aria-label': 'Brillo', 'aria-valuemin': '0', 'aria-valuemax': '100' }, tirador);
+  const l = listaAbierta = h('div.lista.rueda', { role: 'dialog', 'aria-label': 'Elegir color' }, rueda, barra);
+  l.ancla = ancla;
+
+  function pintar() {
+    const a = (t - 90) * Math.PI / 180, vivo = deTono(t, s, 1).map(Math.round).join(), hex = '#' + deTono(t, s, v).map(dosCifras).join('');
+    punto.style.left = 50 + 50 * s * Math.cos(a) + '%';
+    punto.style.top = 50 + 50 * s * Math.sin(a) + '%';
+    sombra.style.opacity = 1 - v;
+    barra.style.background = 'linear-gradient(90deg, #000, rgb(' + vivo + '))';
+    tirador.style.left = v * 100 + '%';
+    punto.style.background = tirador.style.background = hex;
+    rueda.setAttribute('aria-valuetext', hex);
+    barra.setAttribute('aria-valuenow', Math.round(v * 100));
+    return hex;
+  }
+  const cambiar = () => alCambiar(pintar());
+  // Cerca de los extremos se queda en el extremo: el blanco, el negro y los colores puros se aciertan sin apuntar.
+  const alBorde = n => n < .04 ? 0 : n > .97 ? 1 : n;
+
+  function seguir(de, alMover) {
+    de.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      de.focus({ preventScroll: true });
+      de.setPointerCapture(e.pointerId);
+      const mover = ev => { alMover(ev, de.getBoundingClientRect()); cambiar(); };
+      const soltar = () => { de.removeEventListener('pointermove', mover); de.removeEventListener('pointerup', soltar); de.removeEventListener('pointercancel', soltar); };
+      de.addEventListener('pointermove', mover);
+      de.addEventListener('pointerup', soltar);
+      de.addEventListener('pointercancel', soltar);
+      mover(e);
+    });
+  }
+  seguir(rueda, (e, r) => {
+    const x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1;
+    s = alBorde(Math.sqrt(x * x + y * y));
+    if (s) t = (Math.atan2(y, x) * 180 / Math.PI + 450) % 360;
+    // Desde el negro, elegir un tono no cambiaría nada: se sube el brillo.
+    if (v < .02) v = 1;
+  });
+  seguir(barra, (e, r) => { v = alBorde((e.clientX - r.left) / r.width); });
+
+  const FLECHAS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+  l.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); cerrarLista(); ancla.focus({ preventScroll: true }); return; }
+    const f = FLECHAS[e.key];
+    if (!f) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (document.activeElement === barra) v = Math.max(0, Math.min(1, v + (f[0] + f[1]) * .02));
+    else { t = (t + f[0] * 3 + 360) % 360; s = Math.max(0, Math.min(1, s + f[1] * .03)); }
+    cambiar();
+  });
+
+  document.body.appendChild(l);
+  pintar();
+  colocarJunto(l, ancla);
+  rueda.focus({ preventScroll: true });
+}
+
 function elegirColor(valor, alCambiar) {
   const colores = lista(Estado.config.colores).map(c => [c.nombre, c.valor]);
   const caja = h('div.colores'), otro = entrada(valor, { maxlength: 7, 'aria-label': 'Color en hexadecimal', oninput: () => { if (/^#[0-9a-f]{6}$/i.test(otro.value)) poner(otro.value, true); } });
@@ -173,7 +274,9 @@ function elegirColor(valor, alCambiar) {
     muestra.style.background = v;
     alCambiar(v);
   }
-  const muestra = h('i.muestra', { style: { background: valor } });
+  let abierta = false;
+  const muestra = h('button.muestra', { title: 'Elegir otro color', 'aria-label': 'Elegir otro color en la rueda', style: { background: valor },
+    onpointerdown: () => { abierta = !!listaAbierta && listaAbierta.ancla === muestra; }, onclick: () => { if (abierta) { abierta = false; cerrarLista(); } else abrirRueda(muestra, valor, v => poner(v)); } });
   meter(caja, (colores.length ? colores : COLORES).map(c => h('button' + (c[1] === valor ? '.si' : ''), { title: c[0], 'aria-label': c[0], 'data-v': c[1], style: { background: c[1] }, onclick: () => poner(c[1]) })));
   meter(caja, [muestra, otro]);
   return caja;
@@ -197,7 +300,11 @@ document.addEventListener('keydown', e => {
 });
 
 // Escape cierra lo último que se abrió; si no queda nada, el calendario. El juego también la llama.
+let ultimoEscape = 0;
 function escape_() {
+  // En el juego puede llegar dos veces: por el teclado de la página y por el propio juego.
+  if (Date.now() - ultimoEscape < 200) return;
+  ultimoEscape = Date.now();
   if (listaAbierta) return cerrarLista();
   if (hojas.length) return cerrarHoja();
   return cerrarCalendario();
@@ -209,7 +316,7 @@ async function cerrarCalendario() {
   if (hayCambios()) {
     const r = await preguntar('Tienes cambios sin guardar', 'Si cierras ahora, se pierden.', [['Seguir aquí', 'no'], ['Cerrar sin guardar', 'si', 'rojo'], ['Guardar y cerrar', 'guardar', 'bien']]);
     if (r !== 'si' && r !== 'guardar') return;
-    if (r === 'guardar') await Conexion.guardar();
+    if (r === 'guardar') { await Conexion.guardar(); if (hayCambios()) return; }
   }
   Conexion.cerrar();
 }

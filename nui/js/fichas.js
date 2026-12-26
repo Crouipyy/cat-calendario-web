@@ -368,7 +368,7 @@ function organizarClimas() {
     vaciar(sale);
     if (!v) meter(sale, h('span', null, 'Escribe la hora así: 21:30.'));
     else if (!f) meter(sale, h('span', null, 'A las ' + v + ' no hay ninguna franja.'));
-    else meter(sale, [icono(de(f.clima)[1]), h('strong', null, de(f.clima)[0]), h('span', null, 'Franja de ' + f.hora.replace(' - ', ' a ')), MODO === 'juego' && boton('Verlo en el castillo', () => { window.gmod.CalClimaPrueba(JSON.stringify({ clima: f.clima, hora: v })); }, 'bien')]);
+    else meter(sale, [icono(de(f.clima)[1]), h('strong', null, de(f.clima)[0]), h('span', null, 'Franja de ' + f.hora.replace(' - ', ' a ')), MODO === 'juego' && Estado.puedePublicar && boton('Ponerlo un minuto en el castillo', () => { window.gmod.CalClimaPrueba(f.clima); }, 'bien')]);
   }
   ver();
   return h('div', null, h('p.explica', null, 'Escribe una hora de España y verás el clima que le toca. Se cambia en «Franjas de clase».'),

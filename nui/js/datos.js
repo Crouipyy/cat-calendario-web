@@ -6,6 +6,7 @@ const Estado = {
   cal: null, base: null, config: {}, visor: {}, notasAlumno: null, titulo: '',
   puedeEditar: false, puedePublicar: false, esAdmin: false, usuario: null,
   desfaseSemana: 0, pasos: [],
+  rev: 0, // versión del calendario del servidor del juego de la que sale «base»
   vista: 'horario', semana: 1, modo: 'dias', dia: 0, curso: '', profe: '', editar: false, horaLocal: true,
 };
 

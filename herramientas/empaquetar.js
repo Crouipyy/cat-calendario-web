@@ -3,8 +3,8 @@
 /* Junta la página de nui/ en un solo HTML, con el estilo, el código, las letras y las imágenes dentro.
    Es lo que el servidor de GMod manda a cada jugador (una vez por versión).
 
-     node herramientas/empaquetar.js salida.html          para el juego, sin las imágenes del móvil
-     node herramientas/empaquetar.js salida.html --movil  con ellas */
+     node herramientas/empaquetar.js pagina.html          para el juego: va en garrysmod/html/cat_calendario
+     node herramientas/empaquetar.js suelta.html --movil  una página suelta, con las imágenes del móvil */
 
 const fs = require('fs'), path = require('path');
 
@@ -41,6 +41,13 @@ let html = leer('index.html')
   .replace(/<link rel="icon"[^>]*>\n?/, '')
   .replace(/<link rel="stylesheet" href="([^"]+)">/, (_, f) => '<style>\n' + incrustar(sinRepetir(leer(f))) + '</style>')
   .replace(/<script src="([^"]+)"><\/script>/g, (_, f) => '<script>\n' + enScript(leer(f)) + '</script>');
+
+// El juego pone los datos del calendario en el sitio de <!--DATOS--> (cl_panel.lua).
+if (!conMovil) {
+  html = html.replace('<head>', '<head>\n<script>window.MODO_GMOD = true;</script>')
+    .replace(/<\/body>(?![\s\S]*<\/body>)/, '<!--DATOS-->\n</body>');
+  if (html.split('<!--DATOS-->').length !== 2 || html.indexOf('MODO_GMOD = true') < 0) { console.error('La página no tiene la forma que espera el juego.'); process.exit(1); }
+}
 
 const fuera = html.match(/(?:src|href)="(?!data:)[^"]+"|url\((?!data:)[^)]*\)/g);
 if (fuera) { console.error('Quedan archivos sueltos: ' + fuera.slice(0, 5).join(', ')); process.exit(1); }
