@@ -200,6 +200,19 @@ function clasesVistas(d, curso) {
 }
 
 // Lo que queda sin ocupar de cada franja. «juntar» une los ratos seguidos en uno solo.
+// Las divisiones (toque de queda, cena obligatoria…), cada una a la hora a la que empieza.
+function divisionesPuestas() {
+  const r = [];
+  Leido.franjas.forEach(f => f.divisiones.forEach((s, n) => {
+    const a = horaValida(s.horaInicio), b = horaValida(s.horaFin);
+    let ini = a ? aMin(a) : f.ini, fin = b ? aMin(b) : f.fin;
+    if (ini < f.ini - 90 || ini >= f.fin) ini = f.ini;
+    if (fin <= ini) fin += 1440;
+    r.push({ division: s, franja: f, n, ini, fin });
+  }));
+  return r;
+}
+
 function ratosLibres(ocupado, juntar) {
   const r = [];
   let hasta = 0;
@@ -211,9 +224,10 @@ function ratosLibres(ocupado, juntar) {
     hasta = Math.max(hasta, f.fin);
   });
   if (!juntar) return r;
+  const cortes = divisionesPuestas();
   return r.reduce((l, x) => {
     const u = l[l.length - 1];
-    if (u && !ocupado.some(o => o.ini >= u.ini && o.ini < x.ini)) u.fin = x.fin; else l.push(x);
+    if (u && !ocupado.some(o => o.ini >= u.ini && o.ini < x.ini) && !cortes.some(o => o.ini > u.ini && o.ini <= x.ini)) u.fin = x.fin; else l.push(x);
     return l;
   }, []);
 }

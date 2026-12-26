@@ -37,6 +37,9 @@ function irA(cambios) {
 
 // En la tableta, lleva la pared hasta la ventana que interesa.
 function centrar() {
+  // En la ventana de hoy, lo de ahora tiene que verse aunque caiga abajo.
+  const toca = document.querySelector('.hoy .vidrio > .ahora');
+  if (toca && toca.offsetTop + toca.offsetHeight > toca.parentNode.clientHeight * 0.8) toca.parentNode.scrollTop = toca.offsetTop - toca.parentNode.clientHeight * 0.3;
   if (!enTableta()) return;
   const m = $('muro'), hoy = Leido.ahora.indice, n = Estado.modo === 'cursos' ? CURSOS.indexOf(Estado.curso) : Math.floor(hoy / 7) + 1 === Estado.semana ? hoy % 7 : 0;
   const v = document.querySelectorAll('.ventana')[Math.max(0, n)];
@@ -105,10 +108,21 @@ function pintarVentanas() {
 }
 
 function llenar(vidrio, c, juntar) {
-  const puesto = c.clases.concat(c.eventos), piezas = puesto.concat(ratosLibres(puesto.filter(x => !x.fuera), juntar)).sort((a, b) => a.ini - b.ini);
-  meter(vaciar(vidrio), [piezas.map(p => p.libre ? ratoLibre(p, c) : p.evento ? cristalEvento(p) : cristal(p, c)),
+  const puesto = c.clases.concat(c.eventos), piezas = divisionesPuestas().concat(puesto, ratosLibres(puesto.filter(x => !x.fuera), juntar)).sort((a, b) => a.ini - b.ini);
+  meter(vaciar(vidrio), [piezas.map(p => p.division ? banda(p, c) : p.libre ? ratoLibre(p, c) : p.evento ? cristalEvento(p) : cristal(p, c)),
     !piezas.length && !Estado.editar && h('p.vacia', null, 'Sin clases'),
     Estado.editar && !piezas.some(p => p.libre) && h('button.cristal.nuevo', { onclick: () => abrirFormularioClase(null, c.d.i, c.curso) }, 'Poner clase')]);
+}
+
+// Toque de queda, cena obligatoria…: una banda de su color que cruza la ventana a su hora.
+function banda(p, c) {
+  const s = p.division, E = Estado, a = Leido.ahora, cambiarla = () => abrirFormularioDivision(p.franja.hora, p.n, c.d.i);
+  // Se enciende si es lo único que hay en ese momento.
+  const ahora = c.d.hoy && a.min >= p.ini && a.min < p.fin && !Leido.franjas.some(f => a.min >= f.ini && a.min < f.fin);
+  return h((E.editar ? 'button' : 'div') + '.banda' + (ahora ? '.ahora' : ''), {
+    style: { backgroundColor: s.colorFondo || '#740001', color: s.colorTexto || '#fff', fontStyle: s.cursiva ? 'italic' : '' }, title: mayuscula(texto(s.texto).toLowerCase()) + ', de ' + textoRango(s, p.franja),
+    onclick: E.editar ? cambiarla : null, oncontextmenu: E.puedeEditar ? ev => menuDivision(ev, p.franja.hora, p.n, cambiarla, pintar) : null,
+  }, h('b', null, mayuscula(texto(s.texto).toLowerCase())), s.mostrarHora && h('span', null, textoRango(s, p.franja)));
 }
 
 // Un hueco del horario: cristal fino y sin color. Al editar, pulsarlo pone una clase a esa hora.
@@ -311,7 +325,7 @@ function pasarTiempo() {
   const estaban = Leido.dias[antes.indice].clases.filter(enCurso).length + '/' + antes.indice;
   leer();
   if (Estado.vista === 'horario') {
-    if (Leido.dias[ahora.indice].clases.filter(enCurso).length + '/' + ahora.indice !== estaban || antes.indice !== ahora.indice || Leido.dias[ahora.indice].clases.concat(Leido.franjas).some(c => c.ini === ahora.min || c.fin === ahora.min)) pintarVentanas();
+    if (Leido.dias[ahora.indice].clases.filter(enCurso).length + '/' + ahora.indice !== estaban || antes.indice !== ahora.indice || Leido.dias[ahora.indice].clases.concat(Leido.franjas).concat(divisionesPuestas()).some(c => c.ini === ahora.min || c.fin === ahora.min)) pintarVentanas();
     if (!hayCambios() && !Estado.editar) pintarAlfeizar();
   }
   if (!Estado.curso && !Estado.profe) return;

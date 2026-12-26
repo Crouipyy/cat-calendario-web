@@ -92,6 +92,11 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 700; line-height: 1.1; }
 .libre.ahora { border-color: #ffe08f; box-shadow: 0 0 1.6rem .3rem #ffcf6b88; }
 button.libre { border-style: dashed; border-color: #ffe9b0; }
 button.libre:hover { background-color: rgba(255, 217, 122, .4); }
+.banda { display: block; width: 100%; margin-bottom: .45rem; padding: .22rem .2rem .3rem; border: .2rem solid var(--plomo); border-radius: .3rem; text-align: center; white-space: nowrap; overflow: hidden; background-image: radial-gradient(ellipse at 50% 30%, rgba(255,255,255,.12), rgba(20,10,0,.2)); box-shadow: inset 0 0 0 .1rem #ffffff38, inset 0 0 1.4rem #0004; }
+.banda b { display: block; font: 700 1.25rem/1.1 var(--titulo); overflow: hidden; text-overflow: ellipsis; }
+.banda span { display: block; font-size: 1.4rem; font-weight: 700; line-height: .95; }
+.banda.ahora { border-color: #ffe08f; box-shadow: 0 0 1.6rem .3rem #ffcf6b88; }
+button.banda:hover { filter: brightness(1.12); }
 .cristal.ahora { border-color: #ffe08f; box-shadow: inset 0 0 0 .1rem #ffffff80, inset 0 0 1.4rem #fff3, 0 0 2.6rem .7rem #ffcf6b; z-index: 1; }
 .cristal.anulada b { text-decoration: line-through; }
 .cristal.anulada { filter: grayscale(.85) brightness(.75); }
@@ -319,7 +324,9 @@ button.clima { box-shadow: 0 0 0 .15rem #6b461e88; }
 
 #rollo { position: absolute; left: 0; right: 0; top: 5.6rem; bottom: .2rem; display: flex; justify-content: center; pointer-events: none; }
 #rollo > * { pointer-events: auto; }
-.rollo { width: 128rem; max-width: 98%; height: 100%; background: url(img/rollo.webp) 0 0/100% 100%; filter: drop-shadow(0 1rem 2rem #000c); padding: 11.4rem 11.6rem 11.4rem; display: flex; flex-direction: column; }
+.rollo { width: 128rem; max-width: 98%; height: 100%; background: url(img/rollo.webp) 0 0/100% 100%; filter: drop-shadow(0 1rem 2rem #000c); padding: 0 11.6rem; display: flex; flex-direction: column; }
+/* El borde roto del pergamino crece con la altura de la pantalla. */
+.rollo::before, .rollo::after { content: ''; flex: none; height: 13.6%; }
 .rollo > header { text-align: center; }
 .rollo h1 { font-size: 3rem; color: #4a1a10; margin-bottom: 1rem; }
 .rollo h1.largo { font-size: 2.4rem; }
@@ -335,13 +342,14 @@ body:not([data-vista=horario]) .pared, body:not([data-vista=horario]) .velas { f
 .articulos { flex: 1; min-width: 0; max-width: 84rem; margin: 0 auto; }
 .articulos article { margin-bottom: 2.4rem; }
 .articulos .edita .en-fila { margin-bottom: .6rem; }
-.portada { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem 5rem; }
+.portada { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 5rem; }
 .hoy-castillo { display: flex; align-items: center; gap: 1.4rem; padding: .4rem 0 1rem; }
 .hoy-castillo p { flex: 1; font-size: 1.9rem; line-height: 1.15; }
 .hoy-castillo strong { display: block; font-size: 2.2rem; }
 .hoy-castillo .luna { width: 5rem; height: 5rem; flex: none; }
 .hoy-castillo .icono { width: 5rem; height: 5rem; filter: drop-shadow(0 .2rem .2rem #0008); }
-.toca { display: block; width: 100%; text-align: left; padding: .9rem 1.2rem 1rem; background: #ffdf8a88; box-shadow: 0 0 1.4rem .4rem #ffdf8a66; margin-bottom: 1.6rem; font-size: 1.9rem; }
+.toca { display: block; width: 100%; text-align: left; padding: .9rem 1.2rem 1rem; background: #ffdf8a88; box-shadow: 0 0 1.4rem .4rem #ffdf8a66; margin-bottom: 1.2rem; font-size: 1.9rem; }
+.la-tuya { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1.2rem; margin-bottom: 1rem; font-size: 1.9rem; font-weight: 700; }
 .toca:hover { background: #ffdf8acc; }
 .toca b { color: var(--granate); }
 .semanas { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
@@ -358,7 +366,7 @@ body:not([data-vista=horario]) .pared, body:not([data-vista=horario]) .velas { f
 .pliego .puertas, .movil .puertas { grid-row: auto; grid-column: auto; order: 1; }
 .pliego .horas-dia, .movil .horas-dia { order: 2; }
 .horas-dia h2 { margin-top: .4rem; }
-.lista-horas > div { display: flex; align-items: center; gap: 1rem; padding: .15rem .2rem; font-size: 1.75rem; }
+.lista-horas > div { display: flex; align-items: center; gap: 1rem; padding: 0 .2rem; font-size: 1.75rem; line-height: 1.32; }
 .horas-dia i { width: 1.6rem; height: 1.6rem; border-radius: .2rem; box-shadow: 0 0 0 .1rem #3a230f; flex: none; }
 .horas-dia b { flex: 1; }
 .horas-dia span { font-style: italic; }
@@ -465,6 +473,7 @@ b.nota.larga { width: auto; font-size: 1.4rem; line-height: 1.6; }
 .tableta .colores button { width: 3.6rem; height: 3.6rem; }
 .tableta .colores .muestra { width: 4.4rem; height: 4.4rem; }
 .pliego #rollo { top: 6rem; padding: 0 1.2rem 1.2rem; }
+.pliego .rollo::before, .pliego .rollo::after, .movil .rollo::before, .movil .rollo::after { display: none; }
 .pliego .rollo { max-width: 100%; width: 100%; padding: 1rem .8rem 0; border: solid transparent; border-width: 4.2rem 4.6rem 4rem; border-image: url(img/hoja.webp) 230 fill/12rem round; background: radial-gradient(ellipse at 50% 45%, #fff3d000 55%, #7a4c1a55), url(img/papel.webp) center/cover; background-origin: border-box; filter: none; box-shadow: 0 0 0 .1rem #5a3a18, 0 1rem 3rem #000c; }
 .pliego .portada, .pliego .lo-que-viene { grid-template-columns: 1fr; }
 .pliego .indice { width: 18rem; }
@@ -492,6 +501,8 @@ b.nota.larga { width: auto; font-size: 1.4rem; line-height: 1.6; }
 .movil .cristal .icono { top: .5rem; }
 .movil .cristal strong { font-size: 2.2rem; }
 .movil .libre { height: 4rem; font-size: 1.75rem; }
+.movil .banda b { font-size: 1.6rem; }
+.movil .banda span { font-size: 1.65rem; }
 .movil .libre b { font-size: 1.7rem; }
 .movil .dias { position: absolute; left: 0; right: 0; bottom: 7.6rem; display: flex; justify-content: center; gap: .8rem; }
 .movil .bola { width: 4.4rem; height: 4.4rem; }

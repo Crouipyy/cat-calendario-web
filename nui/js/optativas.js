@@ -108,6 +108,6 @@ function listaOptativas() {
   return [
     h('div.barra-notas', null, fichas(todas.map(a => [a, [a, h('small', null, String(en(a).length))]]), O.asignatura, a => { O.asignatura = a; pintarRollo(); }, 'pequenas'), boton('Actualizar', otraVez, 'chico')),
     !apuntados.length ? h('p.vacio', null, 'Todavía no hay nadie en ' + O.asignatura + '.') : h('div.historial', null, apuntados.map(x => h('div.hecho', null,
-      h('b', null, x.nombre), h('span', null, x.curso + '.º curso' + (lista(x.optativas).length > 1 ? ', también en ' + enlazar(x.optativas.filter(o => o !== O.asignatura)) : '')), x.fecha && h('em', null, x.fecha), x.comentario && h('small', null, x.comentario)))),
+      h('b', null, x.nombre), h('span', null, x.curso + '.º curso' + (lista(x.optativas).length > 1 ? ', también en ' + enlazar(x.optativas.filter(o => o !== O.asignatura)) : '')), x.fecha && h('em', null, x.fecha), x.comentario && h('small', null, h('i', null, 'Comentario del alumno: '), '«' + x.comentario + '»')))),
   ];
 }

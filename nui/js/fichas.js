@@ -31,6 +31,11 @@ const sePuedeAnular = c => !c.fuera && Leido.dias[c.dia].real >= Leido.ahora.dia
 // Con el dedo no hay botón derecho: mantener pulsado sirve para mover.
 const conElDedo = ev => { if (ev.pointerType && ev.pointerType !== 'mouse') { ev.preventDefault(); return true; } return false; };
 
+function menuDivision(ev, franja, n, cambiarla, volver) {
+  if (conElDedo(ev)) return;
+  abrirMenu(ev, [['Cambiar', cambiarla], ['Quitar', () => { quitarDivision(franja, n); if (volver) volver(); }]]);
+}
+
 function menuClase(ev, c, volver) {
   if (conElDedo(ev)) return;
   const y = hacer => () => { hacer(); if (volver) volver(); };
@@ -98,7 +103,7 @@ function pintarDia(cuerpo, i) {
   Leido.franjas.forEach(f => {
     f.divisiones.forEach((s, n) => meter(cuerpo, h(E.editar ? 'button.division' : 'div.division', {
       style: { background: s.colorFondo || '#740001', color: s.colorTexto || '#fff', fontStyle: s.cursiva ? 'italic' : '' }, onclick: E.editar ? () => luego(() => abrirFormularioDivision(f.hora, n, i)) : null,
-      oncontextmenu: E.puedeEditar ? ev => { if (!conElDedo(ev)) abrirMenu(ev, [['Cambiar', () => luego(() => abrirFormularioDivision(f.hora, n, i))], ['Quitar', () => { quitarDivision(f.hora, n); otra(); }]]); } : null,
+      oncontextmenu: E.puedeEditar ? ev => menuDivision(ev, f.hora, n, () => luego(() => abrirFormularioDivision(f.hora, n, i)), otra) : null,
     }, s.mostrarHora && h('b', null, textoRango(s, f)), texto(s.texto))));
     const clases = d.clases.filter(c => c.franja === f.hora && (E.editar || !c.fuera)), eventos = d.eventos.filter(e => e.franja === f.hora);
     const ahora = d.hoy && Leido.ahora.min >= f.ini && Leido.ahora.min < f.fin, cl = CLIMAS[f.clima] || [f.clima, 'sol'];
