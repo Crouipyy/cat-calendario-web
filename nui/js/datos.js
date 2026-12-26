@@ -24,7 +24,7 @@ const NOTAS_POR_DEFECTO = {
   msgBoletinPublicadoVacio: 'Las notas están publicadas, pero el boletín todavía no tiene alumnos.',
   tituloListadoDefault: 'LISTADO DE NOTAS DEL COLEGIO HOGWARTS DE MAGIA Y HECHICERÍA',
   anioEscolarLabelDefault: 'Año escolar IC', asignaturasPorCursoDefault: ASIGNATURAS_NOTAS,
-  calificacionesBoletin: ['E', 'S', 'A', 'I', 'D', 'T'], cursosCalificacionLetras: [5, 7], calificacionesNumericasMax: 10,
+  calificacionesNumericasMax: 10,
 };
 
 const ajustesNotas = () => Object.assign({}, NOTAS_POR_DEFECTO, Estado.config.notas || {});
@@ -86,8 +86,10 @@ function preparar(cal) {
   })));
 
   const t = c.tablonSecciones = c.tablonSecciones && !Array.isArray(c.tablonSecciones) ? c.tablonSecciones : {};
-  ['optativas', 'clubes'].forEach(k => { t[k] = texto(t[k]); });
-  t.normasApartados = lista(t.normasApartados).map(n => ({ titulo: texto(n && n.titulo), cuerpo: texto(n && n.cuerpo) }));
+  // Los textos largos se dejan como están: quitarles un espacio ya contaría como haberlos cambiado.
+  const tal = v => typeof v === 'string' ? v : '';
+  ['optativas', 'clubes'].forEach(k => { t[k] = tal(t[k]); });
+  t.normasApartados = lista(t.normasApartados).map(n => ({ titulo: tal(n && n.titulo), cuerpo: tal(n && n.cuerpo) }));
   if (!t.normasApartados.length && texto(t.normas)) t.normasApartados = [{ titulo: 'Normativa', cuerpo: texto(t.normas) }];
   prepararNotas(t);
   return c;
@@ -100,8 +102,10 @@ function prepararNotas(t) {
   if (typeof n.tituloListado !== 'string') n.tituloListado = a.tituloListadoDefault;
   if (typeof n.anioEscolarLabel !== 'string') n.anioEscolarLabel = a.anioEscolarLabelDefault;
   n.leyenda = '';
+  // Las notas importadas traen sus propias asignaturas.
+  const suyas = n.importado && n.asignaturasPorCurso || {};
   n.asignaturasPorCurso = {};
-  for (let i = 1; i <= 7; i++) n.asignaturasPorCurso[i] = lista(a.asignaturasPorCursoDefault[i] || lista(a.asignaturasPorCursoDefault)[i - 1]).slice();
+  for (let i = 1; i <= 7; i++) n.asignaturasPorCurso[i] = lista(n.importado ? suyas[i] || lista(suyas)[i - 1] : a.asignaturasPorCursoDefault[i] || lista(a.asignaturasPorCursoDefault)[i - 1]).slice();
   if (!n.exclusiones || Array.isArray(n.exclusiones)) n.exclusiones = {};
   n.filas = lista(n.filas).filter(Boolean).map(f => {
     f.characterId = Number(f.characterId) || 0;
@@ -190,6 +194,25 @@ const esDelCurso = (c, curso) => !curso || c.cursos.indexOf(curso) >= 0 || c.cur
 
 function clasesVistas(d, curso) {
   return d.clases.filter(c => (Estado.editar || !c.fuera) && esDelCurso(c, curso === undefined ? Estado.curso : curso) && (!Estado.profe || c.prof === Estado.profe));
+}
+
+// Lo que queda sin ocupar de cada franja. «juntar» une los ratos seguidos en uno solo.
+function ratosLibres(ocupado, juntar) {
+  const r = [];
+  let hasta = 0;
+  Leido.franjas.slice().sort((a, b) => a.ini - b.ini).forEach(f => {
+    let a = Math.max(f.ini, hasta);
+    const poner = b => { if (b - a >= 10) r.push({ libre: true, franja: f.hora, ini: a, fin: b }); };
+    ocupado.filter(x => x.ini < f.fin && x.fin > f.ini).sort((x, y) => x.ini - y.ini).forEach(x => { poner(x.ini); a = Math.max(a, x.fin); });
+    poner(f.fin);
+    hasta = Math.max(hasta, f.fin);
+  });
+  if (!juntar) return r;
+  return r.reduce((l, x) => {
+    const u = l[l.length - 1];
+    if (u && !ocupado.some(o => o.ini >= u.ini && o.ini < x.ini)) u.fin = x.fin; else l.push(x);
+    return l;
+  }, []);
 }
 
 const enCurso = c => { const a = Leido.ahora; return c.dia === a.indice && a.min >= c.ini && a.min < c.fin && !c.anulada && !c.fuera; };

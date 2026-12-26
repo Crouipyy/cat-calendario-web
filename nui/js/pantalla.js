@@ -107,34 +107,9 @@ let listaAbierta = null;
 // Menú del botón derecho. opciones: [texto, qué hace]
 function abrirMenu(ev, opciones) {
   ev.preventDefault();
-  quitarGlobo();
   const o = opciones.filter(Boolean), r = { left: ev.clientX, right: ev.clientX, top: ev.clientY, bottom: ev.clientY, width: 0 };
   abrirLista({ getBoundingClientRect: () => r, focus() {} }, o.map((x, n) => [n, x[0]]), null, n => o[n][1](), 'menu');
 }
-
-// Lo que se lee al dejar el ratón encima de algo que tenga «globo».
-let globo = null, esperaGlobo = 0;
-
-function quitarGlobo() {
-  clearTimeout(esperaGlobo);
-  if (globo) { globo.remove(); globo = null; }
-}
-
-document.addEventListener('pointerover', e => {
-  quitarGlobo();
-  const de = e.pointerType === 'mouse' && !e.buttons && !listaAbierta && e.target.closest && e.target.closest('.con-globo');
-  if (!de) return;
-  esperaGlobo = setTimeout(() => {
-    if (!document.body.contains(de)) return;
-    globo = h('div.globo', { role: 'tooltip' }, de.globo());
-    document.body.appendChild(globo);
-    const r = de.getBoundingClientRect(), a = globo.offsetWidth, l = globo.offsetHeight, cabe = r.right + a + 14 < innerWidth;
-    globo.style.left = (cabe ? r.right + 8 : Math.max(6, r.left - a - 8)) + 'px';
-    globo.style.top = Math.max(6, Math.min(innerHeight - l - 6, r.top + r.height / 2 - l / 2)) + 'px';
-  }, 280);
-});
-document.addEventListener('pointerdown', quitarGlobo, true);
-document.addEventListener('wheel', quitarGlobo, { capture: true, passive: true });
 
 function cerrarLista() {
   if (listaAbierta) { listaAbierta.remove(); listaAbierta = null; }

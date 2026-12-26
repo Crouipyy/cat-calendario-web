@@ -1,7 +1,7 @@
 'use strict';
-/* El tablón, las notas y las cuentas: todo lo que se lee en el pergamino grande. */
+/* El pergamino grande: el tablón y las cuentas. Las notas y las optativas están en notas.js y optativas.js. */
 
-let apartado = 'inicio', cursoNotas = 0;
+let apartado = 'inicio';
 
 function pintarRollo() {
   vaciar($('ventanas'));
@@ -63,7 +63,7 @@ function tablonInicio() {
     h('div.puertas', null, h('h2', null, 'En el tablón'),
       puerta('viene', 'otr', 'Lo que viene', viene ? viene.nombre + ', ' + viene.cuando.toLowerCase() + '.' : 'Eventos y clases especiales de las próximas dos semanas.'),
       puerta('normas', 'his', 'Normas de Hogwarts', T.normasApartados.length ? T.normasApartados.length === 1 ? 'Las reglas del castillo.' : 'Las reglas del castillo, en ' + T.normasApartados.length + ' apartados.' : 'Las reglas de convivencia y de rol dentro del castillo.'),
-      puerta('optativas', 'enc', 'Optativas', 'Materias optativas y sus avisos.'),
+      puerta('optativas', 'enc', 'Optativas', 'Apúntate aquí a las que quieras cursar.'),
       puerta('clubes', 'vue', 'Clubes y actividades', 'Clubes, ligas y lo que se hace fuera de clase.'),
       puerta('notas', 'pluma', 'Notas', T.notasBoletin.publicado ? 'Las notas del curso ya están publicadas.' : 'Las notas del curso, cuando se publiquen.', () => irA({ vista: 'notas' }))));
 }
@@ -112,136 +112,8 @@ function tablonNormas() {
 function tablonTexto(cual) {
   const v = Estado.cal.tablonSecciones[cual], nombre = cual === 'clubes' ? 'los clubes' : 'las optativas';
   if (Estado.editar) return h('div.articulos', null, areaDe(v, cual, 'Escribir sobre ' + nombre, (cal, x) => { cal.tablonSecciones[cual] = x; }, { rows: 12, placeholder: 'Escribe aquí la información sobre ' + nombre + '.' }));
+  if (cual === 'optativas') return h('div.articulos', null, texto(v) && h('p.texto', null, v), verOptativas());
   return v ? h('div.articulos', null, h('p.texto', null, v)) : h('p.vacio', null, 'Todavía no hay nada escrito sobre ' + nombre + '.' + (Estado.puedeEditar ? ' Pulsa la pluma de arriba para escribirlo.' : ''));
-}
-
-/* ---------- Notas ---------- */
-
-const COLOR_CASA = { Gryffindor: '#740001', Ravenclaw: '#0e1a40', Hufflepuff: '#b98a13', Slytherin: '#1a472a', Otra: '#5c4a3a' };
-
-const conLetras = anyo => lista(ajustesNotas().cursosCalificacionLetras).map(Number).indexOf(Number(anyo)) >= 0;
-
-function rangoNota(valor, anyo) {
-  const v = texto(valor).toUpperCase();
-  if (!v) return '';
-  if (/^[ESAIDT]$/.test(v)) return v;
-  const n = parseFloat(v.replace(',', '.')) / (Number(ajustesNotas().calificacionesNumericasMax) || 10) * 100;
-  return isNaN(n) ? '' : n >= 100 ? 'E' : n >= 75 ? 'S' : n >= 50 ? 'A' : n >= 35 ? 'I' : n >= 25 ? 'D' : 'T';
-}
-
-// El título del boletín suele estar escrito en mayúsculas: en letra de título ya lo parece, y así ocupa menos.
-const PROPIOS = /^(hogwarts|magia|hechiceria|hechicería)$/;
-const tituloNormal = t => t !== t.toUpperCase() ? t : mayuscula(t.toLowerCase().split(' ').map(p => PROPIOS.test(p) ? mayuscula(p) : p).join(' '));
-
-const LEYENDA = [['E', 'Extraordinario', 'Un 10'], ['S', 'Supera las expectativas', 'De 7,5 a 9,9'], ['A', 'Aceptable', 'De 5 a 7,4'], ['I', 'Insatisfactorio', 'De 3,5 a 4,9'], ['D', 'Desastroso', 'De 2,5 a 3,4'], ['T', 'Troll', 'Menos de 2,5']];
-const leyenda = () => h('div.leyenda', null, LEYENDA.map(l => h('span', { title: l[2] }, h('b.nota.n' + l[0], null, l[0]), l[1])));
-
-function verNotas() {
-  const a = ajustesNotas(), nb = Estado.cal.tablonSecciones.notasBoletin, v = Estado.notasAlumno;
-  if (Estado.puedeEditar) return notasProfesor(nb);
-  const listado = texto(v && v.tituloListado || nb.tituloListado), titulo = listado ? tituloNormal(listado) : 'Notas del curso';
-  if (MODO === 'web' && !nb.filas.length) return { titulo, cuerpo: h('p.vacio', null, nb.publicado ? 'Las notas ya están publicadas. Cada alumno puede ver las suyas desde el calendario del juego.' : a.msgNoPublicado) };
-  if (v && !v.publicado || !v && !nb.publicado) return { titulo, cuerpo: h('p.vacio', null, v && texto(v.mensaje) || a.msgNoPublicado) };
-  const debajo = texto(v ? v.anioEscolarLabel : nb.anioEscolarLabel);
-  if (v && v.fila) {
-    const f = v.fila, cols = lista(v.columnas);
-    return { titulo, cuerpo: [h('h2', null, texto(f.nombreIc)), h('p.debajo', null, [ordinal(f.anyo + 'º') + ' curso', f.casa, debajo].filter(Boolean).join(', ')), h('div.mis-notas', null, cols.map(c => notaGrande(c, (f.notas || {})[c], f.anyo))), promocionDe(f), leyenda()] };
-  }
-  const filas = lista(v ? v.filas : nb.filas), porCurso = v ? v.asignaturasPorCurso || nb.asignaturasPorCurso : nb.asignaturasPorCurso;
-  if (!filas.length) return { titulo, cuerpo: h('p.vacio', null, a.msgBoletinPublicadoVacio) };
-  const mia = filas.find(f => Estado.visor.characterId && Number(f.characterId) === Number(Estado.visor.characterId));
-  if (!cursoNotas) cursoNotas = mia ? mia.anyo : cursosConNotas(filas)[0];
-  return { titulo, pestanas: pestanasNotas(cursosConNotas(filas)), cuerpo: [debajo && h('p.debajo', null, debajo), tablaNotas(filas, lista(porCurso[cursoNotas]), mia, false), leyenda()] };
-}
-
-const notaGrande = (asig, valor, anyo) => h('div.nota-grande', null, lacre(asignaturaDe(asig)), h('span', null, asig), h('b.nota.n' + rangoNota(valor, anyo), null, texto(valor) || 'Sin nota'));
-const promocionDe = f => f.promocion && h('p.promocion', null, f.promocion === 'Si' ? 'Pasa de curso' : 'No pasa de curso');
-const cursosConNotas = filas => [7, 6, 5, 4, 3, 2, 1, 0].filter(n => filas.some(f => Number(f.anyo) === n));
-const pestanasNotas = cursos => fichas(cursos.slice().reverse().map(n => [n, n ? n + '.º' : 'Sin curso']), cursoNotas, n => { cursoNotas = n; pintarRollo(); }, 'pestanas');
-
-function tablaNotas(filas, asignaturas, mia, edita) {
-  const orden = filas.filter(f => Number(f.anyo) === cursoNotas).sort((x, y) => x.casa.localeCompare(y.casa) || x.nombreIc.localeCompare(y.nombreIc));
-  if (!orden.length) return h('p.vacio', null, 'No hay alumnos en este curso.');
-  return h('div.tabla', null, h('table', null,
-    h('thead', null, h('tr', null, h('th', null, 'Alumno'), asignaturas.map(a => h('th', { title: a }, icono(asignaturaDe(a).id), h('span', { lang: 'es' }, asignaturaDe(a).id === 'otr' ? a : asignaturaDe(a).corto))), h('th', null, h('span', null, 'Pasa')))),
-    h('tbody', null, orden.map(f => h('tr' + (f === mia ? '.mia' : ''), null,
-      h(edita ? 'td.alumno.toca' : 'td.alumno', { style: { '--casa': COLOR_CASA[f.casa] || COLOR_CASA.Otra } }, edita ? h('button', { onclick: () => abrirAlumno(f) }, h('strong', null, f.nombreIc || 'Sin nombre'), h('em', null, f.casa)) : [h('strong', null, f.nombreIc), h('em', null, f.casa)]),
-      asignaturas.map(a => h('td', null, edita ? celdaNota(f, a) : h('b.nota.n' + rangoNota(f.notas[a], f.anyo), null, texto(f.notas[a]) || '·'))),
-      h('td', null, edita ? h('button.nota', { 'aria-label': 'Pasa de curso', onclick: e => abrirLista(e.currentTarget, [['', 'Sin decidir'], ['Si', 'Sí'], ['No', 'No']], f.promocion, v => cambiarFila(f, 'Cambiar si pasa de curso', x => { x.promocion = v; })) }, f.promocion === 'Si' ? 'Sí' : f.promocion || '·') : f.promocion === 'Si' ? 'Sí' : f.promocion || '·'))))));
-}
-
-const indiceFila = f => Estado.cal.tablonSecciones.notasBoletin.filas.indexOf(f);
-
-function cambiarFila(f, que, hacer) {
-  const n = indiceFila(f);
-  cambiar(que, cal => hacer(cal.tablonSecciones.notasBoletin.filas[n]));
-  pintar();
-}
-
-function celdaNota(f, asig) {
-  if (conLetras(f.anyo)) {
-    const letras = lista(ajustesNotas().calificacionesBoletin);
-    return h('button.nota.n' + rangoNota(f.notas[asig], f.anyo), { 'aria-label': asig, onclick: e => abrirLista(e.currentTarget, [['', 'Sin nota']].concat(letras.map(l => [l, l])), texto(f.notas[asig]), v => cambiarFila(f, 'Poner una nota', x => { if (v) x.notas[asig] = v; else delete x.notas[asig]; }), 'estrecha') }, texto(f.notas[asig]) || '·');
-  }
-  const max = Number(ajustesNotas().calificacionesNumericasMax) || 10, n = indiceFila(f);
-  const e = entrada(f.notas[asig], { maxlength: 4, 'class': 'nota n' + rangoNota(f.notas[asig], f.anyo), 'aria-label': asig + ', ' + f.nombreIc, onchange: () => {
-    const t = e.value.trim().replace(',', '.'), x = parseFloat(t);
-    if (t && (isNaN(x) || x < 0 || x > max || !/^\d+(\.\d+)?$/.test(t))) { decir('La nota va de 0 a ' + max + '.', true); e.value = texto(Estado.cal.tablonSecciones.notasBoletin.filas[n].notas[asig]); return; }
-    e.value = t;
-    e.className = 'nota n' + rangoNota(t, f.anyo);
-    cambiar('Poner una nota', cal => { const y = cal.tablonSecciones.notasBoletin.filas[n].notas; if (t) y[asig] = t; else delete y[asig]; });
-    pintarAlfeizar();
-  } });
-  return e;
-}
-
-function notasProfesor(nb) {
-  const cursos = Estado.editar ? [7, 6, 5, 4, 3, 2, 1, 0].filter(n => n || nb.filas.some(f => !f.anyo)) : cursosConNotas(nb.filas);
-  if (cursos.indexOf(cursoNotas) < 0) cursoNotas = cursosConNotas(nb.filas)[0] || cursos[cursos.length - 1] || 1;
-  const anio = entrada(nb.anioEscolarLabel, { maxlength: 120, oninput: () => escribir('anio', 'Cambiar el año escolar', cal => { cal.tablonSecciones.notasBoletin.anioEscolarLabel = anio.value; }) });
-  const titulo = entrada(nb.tituloListado, { maxlength: 200, oninput: () => escribir('titulo', 'Cambiar el título de las notas', cal => { cal.tablonSecciones.notasBoletin.tituloListado = titulo.value; }) });
-  return {
-    titulo: texto(nb.tituloListado) ? tituloNormal(texto(nb.tituloListado)) : 'Notas del curso', pestanas: pestanasNotas(cursos),
-    cuerpo: [
-      h('div.barra-notas', null,
-        h('span', null, nb.publicado ? 'Publicadas: cada alumno ya ve las suyas.' : 'Sin publicar: los alumnos todavía no las ven.'),
-        Estado.puedePublicar && boton(nb.publicado ? 'Ocultar las notas' : 'Publicar las notas', () => { cambiar(nb.publicado ? 'Ocultar las notas' : 'Publicar las notas', cal => { const x = cal.tablonSecciones.notasBoletin; x.publicado = !x.publicado; }); pintar(); decir('Falta guardar para que se aplique.'); }, nb.publicado ? '' : 'bien'),
-        Estado.editar && boton('Añadir alumno', () => abrirAlumno(null))),
-      Estado.editar && h('div.dos', null, campo('Título', titulo), campo('Año escolar', anio)),
-      nb.filas.length ? tablaNotas(nb.filas, nb.asignaturasPorCurso[cursoNotas] || [], null, Estado.editar) : h('p.vacio', null, 'El boletín está vacío.' + (Estado.editar ? ' Añade alumnos con el botón de arriba.' : ' Pulsa la pluma de arriba para añadir alumnos.')),
-      leyenda(),
-    ],
-  };
-}
-
-function abrirAlumno(f) {
-  const x = f ? { nombre: f.nombreIc, casa: f.casa, anyo: f.anyo } : { nombre: '', casa: CASAS[0], anyo: cursoNotas || 1 };
-  const nombre = entrada(x.nombre, { maxlength: 80 }), casa = h('div'), curso = h('div'), falta = h('p.falta', { role: 'alert' });
-  const ver = () => {
-    meter(vaciar(casa), fichas(comoOpciones(CASAS.concat(['Otra'])), x.casa, v => { x.casa = v; ver(); }));
-    meter(vaciar(curso), fichas([1, 2, 3, 4, 5, 6, 7].map(n => [n, n + '.º']), x.anyo, v => { x.anyo = v; ver(); }));
-  };
-  ver();
-  const n = f && indiceFila(f);
-  abrirHoja(f ? 'Cambiar el alumno' : 'Añadir alumno', [campo('Nombre en el rol', nombre), h('div.campo', null, h('span.rotulo', null, 'Casa'), casa), h('div.campo', null, h('span.rotulo', null, 'Curso'), curso), falta], {
-    clase: 'corta', pie: [f && boton('Quitar', () => {
-      cerrarHoja();
-      cambiar('Quitar a ' + f.nombreIc, cal => { const b = cal.tablonSecciones.notasBoletin; b.filas.splice(n, 1); if (f.characterId > 0) b.exclusiones[f.characterId] = true; });
-      pintar();
-      decir(f.nombreIc + ' ya no está en el boletín. Puedes deshacerlo abajo.');
-    }, 'rojo'), boton('Cancelar', () => cerrarHoja()), boton(f ? 'Cambiar' : 'Añadir', () => {
-      if (!texto(nombre.value)) { vaciar(falta); meter(falta, 'Escribe el nombre del alumno.'); return; }
-      cerrarHoja();
-      cambiar(f ? 'Cambiar un alumno' : 'Añadir un alumno', cal => {
-        const l = cal.tablonSecciones.notasBoletin.filas;
-        const y = f ? l[n] : { characterId: 0, factionIndex: 0, notas: {}, promocion: '' };
-        Object.assign(y, { nombreIc: texto(nombre.value), casa: x.casa, anyo: x.anyo });
-        if (!f) l.push(y);
-      });
-      cursoNotas = x.anyo;
-      pintar();
-    }, 'bien')],
-  });
 }
 
 /* ---------- Cuentas e historial (solo web) ---------- */

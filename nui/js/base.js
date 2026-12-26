@@ -5,7 +5,6 @@ const DIAS = ['Sábado', 'Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', '
 const INICIALES = ['S', 'D', 'L', 'M', 'X', 'J', 'V'];
 const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const CURSOS = ['1º', '2º', '3º', '4º', '5º', '6º', '7º'];
-const CASAS = ['Gryffindor', 'Hufflepuff', 'Ravenclaw', 'Slytherin'];
 const ESTACIONES = ['Primavera', 'Verano', 'Otoño', 'Invierno'];
 
 const CLIMAS = {

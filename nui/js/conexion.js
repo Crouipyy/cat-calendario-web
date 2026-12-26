@@ -4,11 +4,14 @@
 
 const MODO = window.MODO_GMOD ? 'juego' : location.href.indexOf('cfx-nui') >= 0 ? 'fivem' : 'web';
 
+let contador = 0;
+
 const Conexion = {
   llave: MODO === 'web' ? guardado.leer('calendario_token', true) : null,
   guardando: false, preguntado: 0, empezado: false,
   contestar: null, // en el juego, quien espera la respuesta a un guardado
   enEspera: null, // en el juego, lo último que ha llegado mientras había una hoja abierta
+  preguntas: {}, // en el juego, lo que se ha preguntado y aún no tiene respuesta
 
   async pedir(ruta, opciones) {
     const o = Object.assign({ cache: 'no-store', headers: {} }, opciones);
@@ -25,6 +28,29 @@ const Conexion = {
     return d;
   },
 
+  // Notas y optativas: en la web contesta la API; en el juego, el servidor, que se lo pregunta a la API.
+  async preguntar(que, datos) {
+    const d = datos || {};
+    if (MODO === 'juego') return this.alJuego((n) => window.gmod.CalPregunta(n, que, JSON.stringify(d)));
+    const partes = que.split('.'), enviar = { importar: 1, publicar: 1, hoja: 1, apuntar: 1 }[partes[1]];
+    if (enviar) return this.pedir(partes[0], { method: 'POST', datos: Object.assign({ accion: partes[1] }, d) });
+    return this.pedir(partes[0] + (partes[1] === 'lista' ? '?lista=' + (d.denuevo ? 2 : 1) : d.curso ? '?curso=' + encodeURIComponent(d.curso) : ''));
+  },
+
+  alJuego(mandar) {
+    return new Promise((bien, mal) => {
+      const n = ++contador, limite = setTimeout(() => this.responder({ id: n, mensaje: 'El servidor no ha contestado. Prueba otra vez en un momento.' }), 25000);
+      this.preguntas[n] = r => { clearTimeout(limite); if (r.bien) bien(r.datos || {}); else mal(new Error(r.mensaje || 'No se ha podido hacer.')); };
+      mandar(n);
+    });
+  },
+
+  responder(r) {
+    const espera = this.preguntas[r.id];
+    delete this.preguntas[r.id];
+    if (espera) espera(r);
+  },
+
   ponerUsuario(u) {
     const p = !u ? [] : u.permisos && u.permisos.length ? u.permisos : u.rol === 'admin' ? ['editar', 'publicar'] : ['editar'];
     Estado.usuario = u;
@@ -32,6 +58,18 @@ const Conexion = {
     Estado.puedeEditar = p.indexOf('editar') >= 0;
     Estado.puedePublicar = p.indexOf('publicar') >= 0;
     if (!Estado.puedeEditar) Estado.editar = false;
+  },
+
+  // En el juego se puede editar por la clase del personaje o por la cuenta de la web; administrar, solo por la cuenta.
+  ponerSesion(d) {
+    const antes = Estado.puedeEditar;
+    Estado.usuario = d.usuario || null;
+    Estado.esAdmin = !!d.usuario && d.usuario.rol === 'admin';
+    Estado.puedeEditar = !!d.esProfesor;
+    Estado.puedePublicar = !!d.puedePublicarTablon;
+    if (!Estado.puedeEditar) Estado.editar = false;
+    // Quien edita recibe el calendario entero y el resto no: llega otra vez aunque no haya cambiado.
+    if (antes !== Estado.puedeEditar) Estado.rev = 0;
   },
 
   olvidarSesion() {
@@ -81,6 +119,13 @@ const Conexion = {
     decir(hayCambios() ? 'Otra persona ha guardado cambios. Los tuyos siguen aquí, sin guardar.' : 'El calendario se ha actualizado.');
   },
 
+  // Tras un cambio hecho en la propia web (importar o publicar notas). En el juego lo manda el servidor.
+  async traer() {
+    if (MODO !== 'web') return;
+    this.juntarCon(await this.leerWeb());
+    alCargar();
+  },
+
   juntarCon(cal) {
     const nuevo = preparar(cal);
     if (hayCambios()) {
@@ -95,6 +140,8 @@ const Conexion = {
   },
 
   async entrar(usuario, clave) {
+    // En el juego, la contraseña va del ordenador de cada uno a la web, sin pasar por el servidor.
+    if (MODO === 'juego') { this.ponerSesion(await this.alJuego(n => window.gmod.CalEntrar(n, usuario, clave))); return; }
     const d = await this.pedir('login', { method: 'POST', datos: { username: usuario, password: clave } });
     this.llave = d.token;
     guardado.poner('calendario_token', d.token, true);
@@ -104,6 +151,7 @@ const Conexion = {
   },
 
   salir() {
+    if (MODO === 'juego') return this.alJuego(n => window.gmod.CalSalir(n)).then(d => { this.ponerSesion(d); pintar(); });
     this.olvidarSesion();
     return this.cargarWeb();
   },
@@ -189,6 +237,8 @@ window.addEventListener('message', ev => {
   if (!d || !d.action || MODO === 'web') return;
   if (d.action === 'cerrarCalendario') { document.body.style.display = 'none'; return; }
   if (d.action === 'avisoCalendario') { decir(d.mensaje, d.mal); return; }
+  if (d.action === 'respuesta') { Conexion.responder(d); return; }
+  if (d.action === 'sesionCalendario') { Conexion.ponerSesion(d); if (Leido) pintar(); return; }
   if (d.action === 'calendarioGuardado') {
     if (Conexion.contestar) Conexion.contestar(d); else if (d.bien) Conexion.actualizar(d);
     return;
@@ -196,8 +246,7 @@ window.addEventListener('message', ev => {
   if (d.action === 'actualizarCalendario') { Conexion.actualizar(d); return; }
   if (d.action !== 'abrirCalendario') return;
   document.body.style.display = '';
-  Estado.puedeEditar = !!d.esProfesor;
-  Estado.puedePublicar = !!d.puedePublicarTablon;
+  Conexion.ponerSesion(d);
   Estado.config = d.config || {};
   Estado.visor = d.contextoVisor || {};
   Estado.notasAlumno = d.notasVistaAlumno || null;

@@ -1,8 +1,8 @@
 // API para manejar el calendario usando MySQL como almacenamiento persistente
-const mysql = require('mysql2/promise');
 const { calendarioPlantillaParaUI } = require('./calendarioPlantilla');
 const { verificarBearer, normalizarPermisos } = require('./lib/auth');
-const { obtenerConexion: obtenerConexionAux, asegurarTablas, registrarLog } = require('./lib/db');
+const { obtenerConexion, asegurarTablas, registrarLog } = require('./lib/db');
+const almacen = require('./lib/almacen');
 
 function arrayDesdeObjetoOAgujero(arrOrObj) {
     if (arrOrObj == null) {
@@ -63,75 +63,6 @@ function puedeVerBoletinCompleto(decoded) {
     }
     const permisos = normalizarPermisos(decoded);
     return permisos.indexOf('editar') !== -1 || permisos.indexOf('publicar') !== -1;
-}
-
-// Función para obtener conexión a MySQL
-async function obtenerConexion() {
-    // Verificar que las variables de entorno necesarias estén configuradas
-    const dbHost = process.env.DB_HOST;
-    const dbUser = process.env.DB_USER;
-    const dbPassword = process.env.DB_PASSWORD;
-    const dbName = process.env.DB_NAME || 'cat_calendario'; // Valor por defecto
-    const dbPort = process.env.DB_PORT || 3306;
-    
-    // Si no hay variables críticas, retornar null
-    if (!dbHost || !dbUser || !dbPassword) {
-        console.warn('[API] ⚠️ Variables de entorno de MySQL no configuradas completamente');
-        console.warn('[API] DB_HOST:', dbHost ? '✓' : '✗');
-        console.warn('[API] DB_USER:', dbUser ? '✓' : '✗');
-        console.warn('[API] DB_PASSWORD:', dbPassword ? '✓' : '✗');
-        console.warn('[API] DB_NAME:', dbName);
-        return null;
-    }
-    
-    try {
-        console.log('[API] Intentando conectar a MySQL...');
-        console.log('[API] Host:', dbHost);
-        console.log('[API] User:', dbUser);
-        console.log('[API] Database:', dbName);
-        console.log('[API] Port:', parseInt(dbPort) || 3306);
-        
-        const conexion = await mysql.createConnection({
-            host: dbHost,
-            user: dbUser,
-            password: dbPassword,
-            database: dbName,
-            port: parseInt(dbPort) || 3306,
-            ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
-            connectTimeout: 10000 // Timeout de 10 segundos
-        });
-        
-        console.log('[API] ✓ Conexión a MySQL establecida correctamente');
-        return conexion;
-    } catch (error) {
-        console.error('[API] ✗ Error conectando a MySQL:', error.message);
-        console.error('[API] Error code:', error.code);
-        console.error('[API] Error errno:', error.errno);
-        
-        // Mensaje específico para errores de permisos
-        if (error.code === 'ER_DBACCESS_DENIED_ERROR' || error.errno === 1044) {
-            console.error('[API] ⚠️ ERROR DE PERMISOS: El usuario no tiene acceso a la base de datos');
-            console.error('[API] ⚠️ Verifica:');
-            console.error('[API] ⚠️ 1. Que el nombre de la base de datos (DB_NAME) sea correcto');
-            console.error('[API] ⚠️ 2. Que el usuario tenga permisos en MySQL para acceder a esa base de datos');
-            console.error('[API] ⚠️ 3. Que la base de datos exista');
-            console.error('[API] ⚠️ Base de datos intentada:', dbName);
-        }
-
-        if (error.code === 'ER_ACCESS_DENIED_ERROR' || error.errno === 1045) {
-            console.error('[API] ⚠️ ACCESS DENIED (1045): usuario/contraseña O host de cliente no permitido.');
-            console.error('[API] ⚠️ Vercel entra a MySQL como usuario@ec2-....amazonaws.com (no es tu PC).');
-            console.error('[API] ⚠️ HeidiSQL funciona porque eres otro host (ej. localhost o tu IP).');
-            console.error('[API] ⚠️ Solución típica: en el servidor 37.187.25.84 ejecuta como root:');
-            console.error("[API]    CREATE USER IF NOT EXISTS 'fivemuser'@'%' IDENTIFIED BY 'TU_MISMA_CLAVE';");
-            console.error('[API]    GRANT SELECT,INSERT,UPDATE,DELETE ON noroirp.* TO \'fivemuser\'@\'%\';');
-            console.error('[API]    FLUSH PRIVILEGES;');
-            console.error('[API] ⚠️ (Ajusta nombre de usuario/BD si usas otros.) Abre el puerto 3306 a Internet solo si asumes el riesgo.');
-        }
-        
-        // No lanzar el error, dejar que la función que llama lo maneje
-        return null;
-    }
 }
 
 // Leer calendario desde MySQL
@@ -266,89 +197,28 @@ async function leerCalendario() {
     }
 }
 
-// Guardar calendario en MySQL
+// Guardar calendario en MySQL. Las notas no viajan por aquí: solo cambian al importarlas de la hoja (api/notas.js),
+// así que se queda siempre el boletín que haya en la base de datos.
 async function guardarCalendario(datos, actualizadoPor = 'web') {
-    let conexion = null;
+    const conexion = await obtenerConexion();
+    if (!conexion) {
+        return null;
+    }
     try {
-        conexion = await obtenerConexion();
-        
-        // Si no se pudo conectar, retornar false
-        if (!conexion) {
-            console.error('[API] ⚠️ No se pudo conectar a MySQL para guardar');
-            return false;
-        }
-        
-        // Tabla de historial para auditoría / recuperación rápida
-        try {
-            await conexion.execute(
-                `CREATE TABLE IF NOT EXISTS calendario_historial (
-                    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-                    calendario_id INT NOT NULL,
-                    datos LONGTEXT NOT NULL,
-                    ultima_actualizacion INT UNSIGNED NOT NULL DEFAULT 0,
-                    actualizado_por VARCHAR(64) DEFAULT NULL,
-                    snapshot_ts TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                    motivo VARCHAR(64) DEFAULT NULL,
-                    PRIMARY KEY (id),
-                    KEY idx_calendario_id (calendario_id),
-                    KEY idx_snapshot_ts (snapshot_ts)
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`
-            );
-        } catch (historyTableError) {
-            console.warn('[API] No se pudo asegurar tabla calendario_historial:', historyTableError.message);
-        }
-
-        try {
-            const [prevRows] = await conexion.execute(
-                'SELECT id, datos, ultima_actualizacion, actualizado_por FROM calendario WHERE id = 1 LIMIT 1'
-            );
-            if (prevRows && prevRows.length > 0) {
-                const prev = prevRows[0];
-                await conexion.execute(
-                    'INSERT INTO calendario_historial (calendario_id, datos, ultima_actualizacion, actualizado_por, motivo) VALUES (?, ?, ?, ?, ?)',
-                    [1, String(prev.datos || ''), Number(prev.ultima_actualizacion) || 0, prev.actualizado_por || 'unknown', 'before_overwrite']
-                );
+        return await almacen.cambiar(conexion, actualizadoPor, actual => {
+            const boletin = actual && actual.tablonSecciones && actual.tablonSecciones.notasBoletin;
+            const nuevo = normalizarMesesCalendario(datos);
+            if (boletin) {
+                const t = nuevo.tablonSecciones;
+                nuevo.tablonSecciones = Object.assign({}, t && !Array.isArray(t) ? t : {}, { notasBoletin: boletin });
             }
-        } catch (historyPrevError) {
-            console.warn('[API] No se pudo guardar snapshot previo:', historyPrevError.message);
-        }
-
-        // Actualizar timestamp
-        datos = normalizarMesesCalendario(datos);
-        datos.ultimaActualizacion = Math.floor(Date.now() / 1000);
-        const datosJSON = JSON.stringify(datos);
-        
-        // Insertar o actualizar (usando INSERT ... ON DUPLICATE KEY UPDATE)
-        await conexion.execute(
-            `INSERT INTO calendario (id, datos, ultima_actualizacion, actualizado_por) 
-             VALUES (1, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE 
-             datos = VALUES(datos), 
-             ultima_actualizacion = VALUES(ultima_actualizacion),
-             actualizado_por = VALUES(actualizado_por)`,
-            [datosJSON, datos.ultimaActualizacion, actualizadoPor]
-        );
-
-        try {
-            await conexion.execute(
-                'INSERT INTO calendario_historial (calendario_id, datos, ultima_actualizacion, actualizado_por, motivo) VALUES (?, ?, ?, ?, ?)',
-                [1, datosJSON, datos.ultimaActualizacion, actualizadoPor, 'after_write']
-            );
-        } catch (historyPostError) {
-            console.warn('[API] No se pudo guardar snapshot posterior:', historyPostError.message);
-        }
-        
-        console.log('[API] Calendario guardado en MySQL correctamente');
-        console.log('[API] Timestamp:', datos.ultimaActualizacion);
-        console.log('[API] Actualizado por:', actualizadoPor);
-        return true;
+            return nuevo;
+        });
     } catch (error) {
         console.error('[API] Error guardando calendario en MySQL:', error);
-        return false;
+        return null;
     } finally {
-        if (conexion) {
-            await conexion.end();
-        }
+        await conexion.end().catch(() => {});
     }
 }
 
@@ -495,14 +365,6 @@ module.exports = async function handler(req, res) {
                         ultimaActualizacion: serverTs
                     });
                 }
-
-                // Quien leyó sin sesión recibió el boletín vacío: si guarda, no puede llevarse por delante las notas.
-                const boletin = c => (c && c.tablonSecciones && c.tablonSecciones.notasBoletin) || null;
-                const cuantas = b => Object.keys((b && b.filas) || {}).length;
-                if (cuantas(boletin(actual)) > 1 && cuantas(boletin(calendario)) === 0) {
-                    calendario.tablonSecciones = calendario.tablonSecciones || {};
-                    calendario.tablonSecciones.notasBoletin = Object.assign({}, boletin(calendario) || boletin(actual), { filas: boletin(actual).filas });
-                }
             }
 
             try {
@@ -510,7 +372,7 @@ module.exports = async function handler(req, res) {
                 
                 if (guardado) {
                     try {
-                        const logConn = await obtenerConexionAux();
+                        const logConn = await obtenerConexion();
 
                         if (logConn) {
                             await asegurarTablas(logConn);
@@ -518,7 +380,7 @@ module.exports = async function handler(req, res) {
                                 username: actualizadoPor,
                                 rol: syncOk ? 'gmod' : (decoded && decoded.rol ? decoded.rol : 'web'),
                                 accion: 'guardar_calendario',
-                                detalles: 'Calendario OOC/web actualizado (ts=' + calendario.ultimaActualizacion + ')'
+                                detalles: 'Calendario OOC/web actualizado (ts=' + guardado.ultimaActualizacion + ')'
                             });
                             await logConn.end();
                         }
@@ -529,7 +391,7 @@ module.exports = async function handler(req, res) {
                     return res.status(200).json({
                         success: true,
                         message: 'Calendario guardado correctamente',
-                        ultimaActualizacion: calendario.ultimaActualizacion
+                        ultimaActualizacion: guardado.ultimaActualizacion
                     });
                 } else {
                     return res.status(500).json({

@@ -139,11 +139,11 @@ function quitarDivision(franja, n) {
 }
 
 // Con «igual», parte de los datos de «c» para poner otra clase nueva.
-function abrirFormularioClase(c, dia, cursoInicial, franjaInicial, igual) {
+function abrirFormularioClase(c, dia, cursoInicial, franjaInicial, igual, minuto) {
   const v = Estado.visor, profesorPropio = Estado.puedeEditar && MODO === 'juego' ? texto(v.nombre) : '';
   const f = c ? {
     titulo: texto(c.crudo.titulo), asig: c.asig.id, prof: c.prof, cursos: c.cursos.slice(), dias: [c.dia], ini: c.ini, franja: c.franja, aula: c.aula, nota: c.nota, solo: !!c.solo,
-  } : { titulo: '', asig: '', prof: Estado.profe || profesorPropio, cursos: cursoInicial ? [cursoInicial] : Estado.curso ? [Estado.curso] : [], dias: [dia], ini: null, franja: franjaInicial || '', aula: '', nota: '', solo: false };
+  } : { titulo: '', asig: '', prof: Estado.profe || profesorPropio, cursos: cursoInicial ? [cursoInicial] : Estado.curso ? [Estado.curso] : [], dias: [dia], ini: huecos({ hora: franjaInicial || '' }).some(x => x.ini === minuto) ? minuto : null, franja: franjaInicial || '', aula: '', nota: '', solo: false };
   if (igual) { c = null; f.dias = []; }
   const cuerpo = abrirHoja(c ? 'Cambiar la clase' : 'Clase nueva', null, {
     clase: 'formulario', fija: true, sinFoco: true, pie: [boton('Cancelar', () => cerrarHoja()), boton(c ? 'Cambiar' : 'Poner', guardar, 'bien')],
@@ -434,17 +434,17 @@ function pedirSesion(aviso, luegoGuardar) {
       pintar();
     } catch (e) { meter(falta, e.message); }
   };
-  abrirHoja('Entrar', h('form', { onsubmit: e => { e.preventDefault(); entrar(); } }, h('p.explica', null, aviso || 'Para el profesorado que edita el calendario. Los alumnos no lo necesitan.'), campo('Usuario', usuario), campo('Contraseña', clave), falta, h('button.oculto', { type: 'submit', tabindex: '-1' }, 'Entrar')),
+  abrirHoja('Entrar', h('form', { onsubmit: e => { e.preventDefault(); entrar(); } }, h('p.explica', null, aviso || 'Con la cuenta de la web del calendario. Es para profesorado y administración: los alumnos no la necesitan.'), campo('Usuario', usuario), campo('Contraseña', clave), falta, h('button.oculto', { type: 'submit', tabindex: '-1' }, 'Entrar')),
     { clase: 'corta', pie: [boton('Cancelar', () => cerrarHoja()), boton('Entrar', entrar, 'bien')] });
 }
 
 function abrirCuenta() {
   if (!Estado.usuario) { pedirSesion(); return; }
-  abrirHoja(Estado.usuario.username, h('p.explica', null, Estado.esAdmin ? 'Administras el calendario: puedes editarlo, publicar las notas y llevar las cuentas.' : 'Puedes editar el calendario. Pulsa la pluma de arriba.'), {
+  abrirHoja(Estado.usuario.username, h('p.explica', null, Estado.esAdmin ? 'Administras el calendario: puedes editarlo e importar y publicar las notas' + (MODO === 'web' ? ', y llevar las cuentas.' : '. Las cuentas se llevan desde la web.') : 'Puedes editar el calendario. Pulsa la pluma de arriba.'), {
     clase: 'corta', pie: [boton('Salir', async () => {
       if (hayCambios() && !await preguntar('Tienes cambios sin guardar', 'Si sales ahora, se pierden.', [['Seguir aquí', false], ['Salir', true, 'rojo']])) return;
       cerrarHojas();
       try { await Conexion.salir(); } catch (e) { decir(e.message, true); }
-    }, 'rojo'), Estado.esAdmin && boton('Cuentas e historial', () => { cerrarHojas(); irA({ vista: 'cuentas' }); }, 'bien')],
+    }, 'rojo'), MODO === 'web' && Estado.esAdmin && boton('Cuentas e historial', () => { cerrarHojas(); irA({ vista: 'cuentas' }); }, 'bien')],
   });
 }

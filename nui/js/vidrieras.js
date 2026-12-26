@@ -64,7 +64,7 @@ function pintarBarra() {
     !dos && larga,
     E.puedeEditar && redonda('pluma', E.editar ? 'Terminar de editar' : 'Editar', () => irA({ editar: !E.editar }), E.editar ? '.puesta' : ''),
     (E.puedeEditar || E.puedePublicar) && redonda('engranaje', 'Organizar el calendario', () => abrirOrganizar()),
-    MODO === 'web' && redonda('llave', E.usuario ? 'Tu cuenta' : 'Entrar', abrirCuenta),
+    MODO !== 'fivem' && redonda('llave', E.usuario ? 'Tu cuenta' : 'Entrar', abrirCuenta),
     MODO !== 'web' && h('button.redonda.equis', { title: 'Cerrar', 'aria-label': 'Cerrar el calendario', onclick: cerrarCalendario }, '×')));
 }
 
@@ -87,61 +87,93 @@ function pintarVentanas() {
   vaciar(sitio);
   const columnas = E.modo === 'cursos' ? CURSOS.map((c, n) => {
     const d = Leido.dias[E.dia];
-    return { n, nombre: ordinal(c), debajo: clasesVistas(d, c).length === 1 ? '1 clase' : clasesVistas(d, c).length ? clasesVistas(d, c).length + ' clases' : '', d, curso: c, clases: clasesVistas(d, c), eventos: [], alNombre: () => irA({ modo: 'dias', curso: c, profe: '', semana: d.semana }), pista: 'Ver la semana de ' + ordinal(c), luz: false };
+    return { n, nombre: ordinal(c), debajo: clasesVistas(d, c).length === 1 ? '1 clase' : clasesVistas(d, c).length ? clasesVistas(d, c).length + ' clases' : '', d, curso: c, clases: clasesVistas(d, c), eventos: d.eventos, alNombre: () => irA({ modo: 'dias', curso: c, profe: '', semana: d.semana }), pista: 'Ver la semana de ' + ordinal(c), luz: false };
   }) : Leido.dias.slice((E.semana - 1) * 7, E.semana * 7).map((d, n) => ({
     n, nombre: d.nombre, debajo: (d.evento || d.mes) + (d.temperatura == null || d.temperatura === '' ? '' : ', ' + d.temperatura + '°'), d, clases: clasesVistas(d), eventos: E.profe ? [] : d.eventos, alNombre: () => abrirDia(d.i), pista: 'Ver todo el ' + d.nombre.toLowerCase(), luz: d.hoy,
   }));
   const elegida = E.modo === 'cursos' ? Math.max(0, CURSOS.indexOf(E.curso)) : E.dia % 7;
-  const masLlena = Math.max.apply(null, columnas.map(c => c.clases.length + c.eventos.length + (E.editar ? 0.6 : 0)));
-  const alto = movil ? (masLlena > 5 ? 'medio' : 'alto') : masLlena <= 5 && (E.curso || E.profe || E.modo === 'cursos' || masLlena <= 3) ? 'alto' : masLlena <= (E.curso || E.modo === 'cursos' ? 7 : 6) ? 'medio' : 'bajo';
-  (movil ? [columnas[elegida]] : columnas).forEach((c, k) => {
-    const v = ventana(c, alto);
-    sitio.appendChild(v);
-    const vidrio = v.querySelector('.vidrio');
-    if (arriba[k]) vidrio.scrollTop = arriba[k];
-    avisarDeMas(vidrio);
+  const puestas = (movil ? [columnas[elegida]] : columnas).map(c => ({ c, v: sitio.appendChild(ventana(c)) }));
+  puestas.forEach((p, k) => {
+    const v = p.v.querySelector('.vidrio');
+    llenar(v, p.c, false);
+    // Si no cabe todo, los ratos libres seguidos se juntan en uno; y si aun así no cabe, se desliza.
+    if (v.scrollHeight > v.clientHeight + 12) llenar(v, p.c, true);
+    if (arriba[k]) v.scrollTop = arriba[k];
+    avisarDeMas(v);
   });
   if (movil) pintarDiasMovil(columnas, elegida);
 }
 
-function ventana(c, alto) {
-  const piezas = c.clases.concat(c.eventos).sort((a, b) => a.ini - b.ini);
-  const vidrio = h('div.vidrio', { onscroll: () => avisarDeMas(vidrio) },
-    piezas.map(p => p.evento ? cristalEvento(p, alto) : cristal(p, alto, c)),
+function llenar(vidrio, c, juntar) {
+  const puesto = c.clases.concat(c.eventos), piezas = puesto.concat(ratosLibres(puesto.filter(x => !x.fuera), juntar)).sort((a, b) => a.ini - b.ini);
+  meter(vaciar(vidrio), [piezas.map(p => p.libre ? ratoLibre(p, c) : p.evento ? cristalEvento(p) : cristal(p, c)),
     !piezas.length && !Estado.editar && h('p.vacia', null, 'Sin clases'),
-    Estado.editar && h('button.cristal.nuevo', { onclick: () => abrirFormularioClase(null, c.d.i, c.curso) }, 'Poner clase'));
+    Estado.editar && !piezas.some(p => p.libre) && h('button.cristal.nuevo', { onclick: () => abrirFormularioClase(null, c.d.i, c.curso) }, 'Poner clase')]);
+}
+
+// Un hueco del horario: cristal fino y sin color. Al editar, pulsarlo pone una clase a esa hora.
+function ratoLibre(r, c) {
+  const a = Leido.ahora, ahora = c.d.hoy && a.min >= r.ini && a.min < r.fin;
+  return h((Estado.editar ? 'button' : 'div') + '.libre' + (ahora ? '.ahora' : ''), Estado.editar ? { title: 'Poner una clase a las ' + hora(r.ini), onclick: () => abrirFormularioClase(null, c.d.i, c.curso, r.franja, null, r.ini) } : null,
+    h('b', null, hora(r.ini)), h('span', null, 'a ' + hora(r.fin)), h('em', null, 'Libre'));
+}
+
+function ventana(c) {
+  const vidrio = h('div.vidrio', { onscroll: () => avisarDeMas(vidrio), ontransitionend: () => avisarDeMas(vidrio), onpointerleave: e => { if (e.pointerType === 'mouse') abrirCristal(vidrio); } });
   return h('section.ventana.v' + c.n + (c.luz ? '.hoy' : '') + '.' + ({ Otoño: 'otono' }[c.d.estacion] || c.d.estacion.toLowerCase()), { 'data-dia': c.d.i, 'data-curso': c.curso, 'aria-label': c.nombre },
     c.luz && h('i.luz'), !c.curso && h('span.astro', { title: c.d.luna || null }, dibujoLuna(c.d.luna)),
     h('button.nombre', { onclick: c.alNombre, title: c.pista }, h('b', null, c.nombre), c.debajo && h('em', null, c.debajo)),
     vidrio, h('i.mas'));
 }
 
+// Los cristales están plegados: hora, dibujo y curso. Al pasar por encima se abre uno, y el que había abierto se pliega.
+function abrirCristal(vidrio, pieza) {
+  const antes = vidrio.querySelector('.abierto');
+  if (!pieza) pieza = vidrio.querySelector('.cristal.ahora');
+  if (antes === pieza) return;
+  if (antes) antes.classList.remove('abierto');
+  if (pieza) pieza.classList.add('abierto');
+}
+
+let conElUltimo = 'mouse'; // con qué se ha tocado la pantalla por última vez
+document.addEventListener('pointerdown', e => { conElUltimo = e.pointerType; }, true);
+
+// Con el dedo no se puede pasar por encima: el primer toque abre el cristal y el segundo, su ficha.
+function plegable(pieza, alPulsar) {
+  const abrir = () => abrirCristal(pieza.parentNode, pieza);
+  pieza.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !e.buttons) abrir(); });
+  pieza.addEventListener('focus', () => { if (conElUltimo === 'mouse') abrir(); });
+  pieza.addEventListener('click', () => {
+    if (Arrastre.acaba) return;
+    if (conElUltimo !== 'mouse' && !pieza.classList.contains('abierto')) { abrir(); setTimeout(() => pieza.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 200); return; }
+    alPulsar();
+  });
+  return pieza;
+}
+
 function avisarDeMas(v) {
+  v.parentNode.classList.toggle('baja', v.scrollTop > 6);
   v.parentNode.classList.toggle('sigue', v.scrollHeight - v.scrollTop - v.clientHeight > 12);
 }
 
-function cristal(c, alto, columna) {
-  const ahora = enCurso(c), conCurso = !Estado.curso && Estado.modo !== 'cursos';
-  const nombre = alto === 'bajo' ? c.nombre === c.asig.nombre ? c.asig.corto : c.nombre : c.nombre;
-  const pieza = h('button.cristal.con-globo.' + alto + (ahora ? '.ahora' : '') + (c.anulada ? '.anulada' : '') + (c.fuera ? '.fuera' : ''), {
+function cristal(c, columna) {
+  const ahora = enCurso(c);
+  const pieza = h('button.cristal' + (ahora ? '.ahora.abierto' : '') + (c.anulada ? '.anulada' : '') + (c.fuera ? '.fuera' : ''), {
     style: { '--c': c.asig.rgb }, oncontextmenu: Estado.puedeEditar ? e => menuClase(e, c) : null,
-    onclick: () => { if (!Arrastre.acaba) abrirClase(c); },
     onpointerdown: Estado.editar ? e => Arrastre.empezar(e, c, columna, pieza) : null,
-  }, icono(c.asig.id), h('b', null, hora(c.ini)), conCurso && h('u', null, c.cursos.indexOf('Todos') >= 0 ? 'Todos' : c.cursos.map(ordinal).join(' ')),
-  h('strong', null, nombre), c.anulada ? h('em', null, 'Hoy no hay clase') : h('em', null, c.prof, c.solo && Estado.editar ? ' (un solo día)' : ''));
-  pieza.globo = () => [h('strong', null, c.nombre), h('p', null, hora(c.ini) + ' a ' + hora(c.fin) + ', ' + textoCursos(c.cursos).toLowerCase()), c.prof && h('p', null, 'Con ' + c.prof), c.aula && h('p', null, 'En ' + c.aula), c.solo && h('p', null, 'Solo el ' + c.solo.split('-').reverse().slice(0, 2).join('/')), c.nota && h('em', null, c.nota)];
-  return pieza;
+  }, icono(c.asig.id), h('b', { 'data-corto': c.nombre === c.asig.nombre ? c.asig.corto : c.nombre }, hora(c.ini)), h('u', null, c.cursos.indexOf('Todos') >= 0 ? 'Todos' : c.cursos.map(ordinal).join(' ')),
+  h('strong', null, c.nombre), h('em', null, c.anulada ? 'Hoy no hay clase' : [c.prof, c.aula].filter(Boolean).join(', ') + (c.solo && Estado.editar ? ' (un solo día)' : '')));
+  return plegable(pieza, () => abrirClase(c));
 }
 
-function cristalEvento(e, alto) {
+function cristalEvento(e) {
   const f = /^#[0-9a-f]{6}$/i.test(e.crudo.colorFondo) ? e.crudo.colorFondo : '#5a4a7a';
   const rgb = [1, 3, 5].map((i, n) => parseInt(f.substr(i, 2), 16) * 0.72 + [46, 46, 58][n] * 0.28);
   // Un cristal claro se comería el texto: se oscurece hasta que se lea bien.
-  const k = Math.min(1, 105 / (rgb[0] * 0.3 + rgb[1] * 0.59 + rgb[2] * 0.11 + 1));
-  const pieza = h('button.cristal.con-globo.evento.' + alto + (e.crudo.cursiva ? '.cursiva' : ''), { style: { '--c': rgb.map(x => Math.round(x * k)).join(',') }, oncontextmenu: Estado.puedeEditar ? x => menuEvento(x, e) : null, onclick: () => Estado.editar ? abrirFormularioEvento(e) : abrirEvento(e) },
-    icono(asignaturaDe(e.nombre).id), h('b', null, hora(e.ini)), h('strong', null, e.nombre));
-  pieza.globo = () => [h('strong', null, e.nombre), h('p', null, 'Evento, de ' + hora(e.ini) + ' a ' + hora(e.fin))];
-  return pieza;
+  const k = Math.min(1, 105 / (rgb[0] * 0.3 + rgb[1] * 0.59 + rgb[2] * 0.11 + 1)), a = Leido.ahora;
+  const ahora = Leido.dias[e.dia].hoy && a.min >= e.ini && a.min < e.fin;
+  return plegable(h('button.cristal.evento' + (ahora ? '.ahora.abierto' : '') + (e.crudo.cursiva ? '.cursiva' : ''), { style: { '--c': rgb.map(x => Math.round(x * k)).join(',') }, oncontextmenu: Estado.puedeEditar ? x => menuEvento(x, e) : null },
+    icono(asignaturaDe(e.nombre).id), h('b', { 'data-corto': e.nombre }, hora(e.ini)), h('strong', null, e.nombre)), () => Estado.editar ? abrirFormularioEvento(e) : abrirEvento(e));
 }
 
 /* ---------- Mover una clase a otra ventana ---------- */
@@ -159,7 +191,6 @@ const Arrastre = {
       sombra.style.width = pieza.offsetWidth + 'px';
       document.body.appendChild(sombra);
       pieza.classList.add('hueco');
-      quitarGlobo();
       // Al llegar al borde, la pared sigue corriendo.
       if (enTableta()) orilla = setInterval(() => { const k = donde.clientX < 50 ? -14 : donde.clientX > innerWidth - 50 ? 14 : 0; if (k) { muro.scrollLeft += k; llevar(); } }, 20);
       llevar();
@@ -229,7 +260,7 @@ function pintarAlfeizar() {
   if (hayCambios() || E.editar) {
     const n = E.pasos.length;
     meter(s, h('div.guardar' + (n ? '.pendiente' : ''), { role: 'status' },
-      h('span', null, !n ? E.vista === 'horario' ? enMovil() ? 'Pulsa una clase para cambiarla, o mantenla pulsada para llevarla a otro día.' : conDedo ? 'Editando. Pulsa una clase, o mantenla pulsada para llevarla a otra ventana.' : 'Editando. Pulsa una clase para cambiarla o arrástrala a otra ventana.' : 'Editando. Nada se guarda hasta que pulses Guardar.' : n === 1 ? '1 cambio sin guardar' : n + ' cambios sin guardar'),
+      h('span', null, !n ? E.vista === 'horario' ? enMovil() ? 'Pulsa una clase para cambiarla o un rato libre para poner otra.' : conDedo ? 'Editando. Pulsa una clase o un rato libre. Para mover una clase, mantenla pulsada.' : 'Editando. Pulsa una clase para cambiarla, arrástrala a otra ventana o pulsa un rato libre.' : 'Editando. Nada se guarda hasta que pulses Guardar.' : n === 1 ? '1 cambio sin guardar' : n + ' cambios sin guardar'),
       n ? [boton('Deshacer', () => { const q = deshacer(); pintar(); decir('Deshecho: ' + q + '.'); }), boton('Guardar', guardarTodo, 'bien')]
         : boton('Terminar', () => irA({ editar: false }))));
     return;
@@ -280,7 +311,7 @@ function pasarTiempo() {
   const estaban = Leido.dias[antes.indice].clases.filter(enCurso).length + '/' + antes.indice;
   leer();
   if (Estado.vista === 'horario') {
-    if (Leido.dias[ahora.indice].clases.filter(enCurso).length + '/' + ahora.indice !== estaban || antes.indice !== ahora.indice || Leido.dias[ahora.indice].clases.some(c => c.ini === ahora.min || c.fin === ahora.min)) pintarVentanas();
+    if (Leido.dias[ahora.indice].clases.filter(enCurso).length + '/' + ahora.indice !== estaban || antes.indice !== ahora.indice || Leido.dias[ahora.indice].clases.concat(Leido.franjas).some(c => c.ini === ahora.min || c.fin === ahora.min)) pintarVentanas();
     if (!hayCambios() && !Estado.editar) pintarAlfeizar();
   }
   if (!Estado.curso && !Estado.profe) return;
