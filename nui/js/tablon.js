@@ -51,12 +51,12 @@ function tablonInicio() {
   const semana = n => {
     const d = Leido.dias.slice((n - 1) * 7, n * 7), meses = d.map(x => x.mes).filter((m, i, l) => l.indexOf(m) === i), cuantas = d.reduce((s, x) => s + clasesVistas(x, '').filter(c => !c.fuera).length, 0);
     return h('button.puerta.semana', { onclick: () => irA({ vista: 'horario', modo: 'dias', semana: n, dia: Math.floor(a.indice / 7) + 1 === n ? a.indice : (n - 1) * 7 }) }, h('strong', null, 'Horario, ' + n + '.ª semana'),
-      h('em', null, 'De ' + meses[0].toLowerCase() + ' a ' + meses[meses.length - 1].toLowerCase() + ', ' + (cuantas === 1 ? '1 clase' : cuantas + ' clases') + (Math.floor(a.indice / 7) + 1 === n ? '. Es la de ahora.' : '')));
+      h('em', null, 'De ' + meses[0].toLowerCase() + ' a ' + conAnio(meses[meses.length - 1]).toLowerCase() + ', ' + (cuantas === 1 ? '1 clase' : cuantas + ' clases') + (Math.floor(a.indice / 7) + 1 === n ? '. Es la de ahora.' : '')));
   };
   const puerta = (id, dibujo, nombre, debajo, hacer) => h('button.puerta', { onclick: hacer || (() => irApartado(id)) }, lacre({ id: dibujo, giro: 0 }), h('span', null, h('strong', null, nombre), h('em', null, debajo)));
   return h('div.portada', null,
     h('div', null, h('h2', null, 'Hoy, ' + hoy.nombre.toLowerCase() + ' ' + fechaLarga(hoy.real)),
-      h('div.hoy-castillo', null, dibujoLuna(hoy.luna), h('p', null, h('strong', null, hoy.cuando + ' en el castillo'), [hoy.evento, hoy.luna, hoy.temperatura == null || hoy.temperatura === '' ? '' : hoy.temperatura + ' °C', cl && cl[0].toLowerCase()].filter(Boolean).join(', ')), cl && icono(cl[1])),
+      h('div.hoy-castillo', null, dibujoLuna(hoy.luna), h('p', null, h('strong', null, hoy.cuando + (anioDe(hoy.mes) ? ' de ' + anioDe(hoy.mes) : ' en el castillo')), [hoy.evento, hoy.luna, hoy.temperatura == null || hoy.temperatura === '' ? '' : hoy.temperatura + ' °C', cl && cl[0].toLowerCase()].filter(Boolean).join(', ')), cl && icono(cl[1])),
       h('div.la-tuya', null, h('span', null, Estado.profe ? 'Las clases de ' + Estado.profe : Estado.curso ? 'Tu curso' : '¿En qué curso estás?'),
         Estado.profe ? boton('Ver las de un curso', () => irA({ profe: '' }), 'chico') : fichas(CURSOS.map(c => [c, ordinal(c)]), Estado.curso, c => irA({ curso: Estado.curso === c ? '' : c }), 'juntas')),
       toca && h('button.toca', { onclick: () => abrirDia(toca.dia) }, h('b', null, toca.dentro || !Estado.profe && !Estado.curso ? toca.antes : (Estado.profe ? 'Su' : 'Tu') + ' siguiente clase, ' + toca.antes.charAt(0).toLowerCase() + toca.antes.slice(1)), ' ', toca.texto),

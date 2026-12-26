@@ -3,6 +3,7 @@ const { calendarioPlantillaParaUI } = require('./calendarioPlantilla');
 const { verificarBearer, normalizarPermisos } = require('../lib/auth');
 const { obtenerConexion, asegurarTablas, registrarLog } = require('../lib/db');
 const almacen = require('../lib/almacen');
+const curso = require('../lib/curso');
 
 function arrayDesdeObjetoOAgujero(arrOrObj) {
     if (arrOrObj == null) {
@@ -66,7 +67,7 @@ function puedeVerBoletinCompleto(decoded) {
 }
 
 // Leer calendario desde MySQL
-async function leerCalendario() {
+async function leerCalendario(paraVer) {
     let conexion = null;
     try {
         conexion = await obtenerConexion();
@@ -176,7 +177,7 @@ async function leerCalendario() {
                     }
                 }
                 datos.ultimaActualizacion = tsMerged;
-                return normalizarMesesCalendario(datos);
+                return normalizarMesesCalendario(paraVer ? await curso.alDia(conexion, datos) : datos);
             } catch (parseError) {
                 console.error('[API] Error parseando JSON desde MySQL:', parseError);
                 console.error('[API] Datos raw:', rows[0].datos ? String(rows[0].datos).substring(0, 100) : 'null');
@@ -197,8 +198,8 @@ async function leerCalendario() {
     }
 }
 
-// Guardar calendario en MySQL. Las notas no viajan por aquí: solo cambian al importarlas de la hoja (api/notas.js),
-// así que se queda siempre el boletín que haya en la base de datos.
+// Guardar calendario en MySQL. Las notas y el curso IC no viajan por aquí: salen de la hoja de notas (api/notas.js y
+// lib/curso.js), así que se quedan siempre los que haya en la base de datos.
 async function guardarCalendario(datos, actualizadoPor = 'web') {
     const conexion = await obtenerConexion();
     if (!conexion) {
@@ -206,11 +207,11 @@ async function guardarCalendario(datos, actualizadoPor = 'web') {
     }
     try {
         return await almacen.cambiar(conexion, actualizadoPor, actual => {
-            const boletin = actual && actual.tablonSecciones && actual.tablonSecciones.notasBoletin;
+            const antes = (actual && actual.tablonSecciones) || {}, boletin = antes.notasBoletin;
             const nuevo = normalizarMesesCalendario(datos);
-            if (boletin) {
+            if (boletin || antes.cursoIC) {
                 const t = nuevo.tablonSecciones;
-                nuevo.tablonSecciones = Object.assign({}, t && !Array.isArray(t) ? t : {}, { notasBoletin: boletin });
+                nuevo.tablonSecciones = Object.assign({}, t && !Array.isArray(t) ? t : {}, boletin ? { notasBoletin: boletin } : {}, antes.cursoIC ? { cursoIC: antes.cursoIC } : {});
             }
             return nuevo;
         });
@@ -239,7 +240,7 @@ module.exports = async function handler(req, res) {
             try {
                 res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
                 res.setHeader('Pragma', 'no-cache');
-                const calendario = await leerCalendario();
+                const calendario = await leerCalendario(true);
 
                 if (!calendario) {
                     console.warn('[API] ⚠️ leerCalendario retornó null/undefined, usando plantilla UI');

@@ -1,7 +1,7 @@
 'use strict';
 /* Optativas: apuntarse con el formulario de siempre, sin salir de aquí, y ver quién está en cada una. */
 
-const Optativas = { que: 'lista', preguntas: null, lista: null, enviado: null, asignatura: '', pedido: {}, fallo: {} };
+const Optativas = { que: 'lista', preguntas: null, lista: null, enviado: null, asignatura: '', curso: 0, pedido: {}, fallo: {} };
 
 // Pide algo una sola vez y repinta cuando llega. Mientras tanto no devuelve nada.
 function traerOptativas(que, datos) {
@@ -101,13 +101,27 @@ function listaOptativas() {
   if (!L) { traerOptativas('optativas.lista', {}); return h('p.vacio', null, 'Leyendo la hoja…'); }
   if (!L.hoja) return h('div.vacio', null, h('p', null, Estado.esAdmin ? 'Falta decir cuál es la hoja de notas, que es donde se apuntan las respuestas.' : 'Todavía no se sabe cuál es la hoja de notas. Alguien de administración tiene que ponerla en el apartado de notas.'),
     Estado.esAdmin && boton('Poner la hoja', () => abrirImportar(), 'bien'));
-  const SIN = 'Sin ninguna', alumnos = lista(L.alumnos), en = a => alumnos.filter(x => a === SIN ? !lista(x.optativas).length : lista(x.optativas).indexOf(a) >= 0);
-  const todas = lista(L.asignaturas).concat(en(SIN).length ? [SIN] : []);
-  if (todas.indexOf(O.asignatura) < 0) O.asignatura = todas[0];
-  const apuntados = en(O.asignatura).slice().sort((x, y) => x.curso - y.curso || x.nombre.localeCompare(y.nombre, 'es'));
+  // Una fila por alumno y una columna por asignatura, agrupados por curso. Pulsar una asignatura deja solo a los suyos.
+  const alumnos = lista(L.alumnos).slice().sort((x, y) => x.curso - y.curso || x.nombre.localeCompare(y.nombre, 'es')), asignaturas = lista(L.asignaturas);
+  const esta = (x, a) => lista(x.optativas).indexOf(a) >= 0, cursos = alumnos.map(x => x.curso).filter((c, n, l) => l.indexOf(c) === n);
+  if (asignaturas.indexOf(O.asignatura) < 0) O.asignatura = '';
+  if (cursos.indexOf(O.curso) < 0) O.curso = 0;
+  const delCursoElegido = alumnos.filter(x => !O.curso || x.curso === O.curso), vistos = delCursoElegido.filter(x => !O.asignatura || esta(x, O.asignatura));
+  const elegir = cambio => { Object.assign(O, cambio); pintarRollo(); };
+  const comentario = x => abrirHoja('Comentario de ' + x.nombre, h('p.texto', null, '«' + x.comentario + '»'), { clase: 'corta' });
   return [
-    h('div.barra-notas', null, fichas(todas.map(a => [a, [a, h('small', null, String(en(a).length))]]), O.asignatura, a => { O.asignatura = a; pintarRollo(); }, 'pequenas'), boton('Actualizar', otraVez, 'chico')),
-    !apuntados.length ? h('p.vacio', null, 'Todavía no hay nadie en ' + O.asignatura + '.') : h('div.historial', null, apuntados.map(x => h('div.hecho', null,
-      h('b', null, x.nombre), h('span', null, x.curso + '.º curso' + (lista(x.optativas).length > 1 ? ', también en ' + enlazar(x.optativas.filter(o => o !== O.asignatura)) : '')), x.fecha && h('em', null, x.fecha), x.comentario && h('small', null, h('i', null, 'Comentario del alumno: '), '«' + x.comentario + '»')))),
+    h('div.barra-notas', null, fichas([[0, 'Todos']].concat(cursos.map(c => [c, c + '.º'])), O.curso, c => elegir({ curso: c }), 'juntas'), boton('Actualizar', otraVez, 'chico')),
+    h('p.debajo', null, (vistos.length === 1 ? '1 alumno' : vistos.length + ' alumnos') + (O.asignatura ? ' en ' + O.asignatura + '. Pulsa otra vez la asignatura para verlos a todos.' : '. Pulsa una asignatura para ver solo a los suyos.')),
+    h('div.tabla.tabla-optativas', null, h('table', null,
+      h('thead', null, h('tr', null, h('th', null, 'Alumno'), asignaturas.map(a => h('th' + (a === O.asignatura ? '.elegida' : ''), null,
+        h('button', { title: a, 'aria-pressed': String(a === O.asignatura), onclick: () => elegir({ asignatura: a === O.asignatura ? '' : a }) }, icono(asignaturaDe(a).id), h('span', null, asignaturaDe(a).id === 'otr' ? a : asignaturaDe(a).corto), h('b', null, String(delCursoElegido.filter(x => esta(x, a)).length))))),
+      h('th.cuando', null, 'Respondió'))),
+      cursos.filter(c => vistos.some(x => x.curso === c)).map(c => h('tbody', null,
+        h('tr.grupo', null, h('td', { colspan: String(asignaturas.length + 2) }, c + '.º curso', h('small', null, String(vistos.filter(x => x.curso === c).length)))),
+        vistos.filter(x => x.curso === c).map(x => h('tr' + (lista(x.optativas).length ? '' : '.ninguna'), null,
+          h('td.alumno', null, h('strong', null, x.nombre), x.comentario ? h('button.comentario', { onclick: () => comentario(x) }, 'Ver comentario') : !lista(x.optativas).length && h('em', null, 'Ninguna optativa')),
+          asignaturas.map(a => h('td' + (a === O.asignatura ? '.elegida' : ''), null, esta(x, a) ? h('i.si', { role: 'img', 'aria-label': 'Sí' }) : null)),
+          h('td.cuando', null, texto(x.fecha).split(' ')[0]))))))),
+    !vistos.length && h('p.vacio', null, 'No hay nadie apuntado a ' + O.asignatura + '.'),
   ];
 }

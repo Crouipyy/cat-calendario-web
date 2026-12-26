@@ -397,17 +397,14 @@ body:not([data-vista=horario]) .pared, body:not([data-vista=horario]) .velas { f
 .alumno em { font-size: 1.5rem; color: var(--tinta-suave); }
 .mia { background: #ffdf8a99; }
 .nota { display: inline-block; }
-b.nota { min-width: 4.2rem; width: 4.8rem; min-height: 2.9rem; padding: .2rem .4rem .3rem; border-radius: .3rem; text-align: center; font: 700 1.8rem/1.2 var(--letra); }
-b.nota.larga { width: auto; font-size: 1.4rem; line-height: 1.6; }
-.nE { background: #1d5f2c; color: #fff; } .nS { background: #4f7d2a; color: #fff; } .nA { background: #b8860b; color: #fff; }
-.nI { background: #b35a14; color: #fff; } .nD { background: #9a2a1c; color: #fff; } .nT { background: #4a1414; color: #fff; }
-.leyenda { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem 1.8rem; padding: 1.4rem 0 .4rem; font-size: 1.6rem; }
-.leyenda b.nota { width: 2.8rem; min-width: 0; min-height: 2.4rem; font-size: 1.5rem; margin-right: .5rem; }
+b.nota { margin: 0; font: 700 2rem/1.45 var(--letra); }
+b.nota.mal { color: #a8201a; }
+b.nota.sin { color: #6b461e88; font-weight: 600; }
+.sobre { text-align: center; font-style: italic; font-size: 1.7rem; padding: 1rem 0 .4rem; color: var(--tinta-suave); }
 .mis-notas { display: grid; grid-template-columns: repeat(auto-fill, minmax(30rem, 1fr)); gap: .6rem 2rem; margin: 1rem 0; }
 .nota-grande { display: flex; align-items: center; gap: 1rem; border-bottom: .1rem solid #6b461e44; padding: .4rem 0; }
 .nota-grande > span:not(.lacre) { flex: 1; font-size: 2.1rem; }
-.nota-grande b.nota { width: auto; min-width: 5.2rem; font-size: 2.2rem; }
-.nota-grande em { display: block; font-size: 1.6rem; line-height: 1; color: var(--tinta-suave); }
+.nota-grande b.nota { font-size: 2.8rem; line-height: 1; }
 .las-mias { margin-bottom: 1.6rem; }
 .barra-notas .fichas { justify-content: center; }
 .falta + .explica { margin-top: .6rem; }
@@ -422,6 +419,27 @@ b.nota.larga { width: auto; font-size: 1.4rem; line-height: 1.6; }
 .enviar { gap: 2.4rem; padding: .6rem 0 2rem; }
 .enviar a { color: #7a1a12; text-decoration: underline; }
 .ficha small { margin-left: .6rem; font-size: .8em; font-weight: 400; opacity: .8; }
+.tabla-optativas { max-width: 104rem; margin: 0 auto; }
+.tabla-optativas td.alumno { border-left: 0; padding: .45rem 1.2rem; }
+.tabla-optativas th button { width: 100%; padding: .3rem .2rem; border-radius: .4rem; line-height: 1; }
+.tabla-optativas th button:hover { background: #fff6dc99; }
+.tabla-optativas th { hyphens: none; }
+.tabla-optativas th span { display: block; }
+.pliego .tabla-optativas .cuando { display: none; }
+.tabla-optativas th b { display: block; margin-top: .2rem; font-size: 1.9rem; color: var(--granate); }
+.tabla-optativas .elegida { background: #ffdf8a99; }
+.tabla-optativas th.elegida button { background: var(--granate); color: #fff3d0; }
+.tabla-optativas th.elegida b { color: inherit; }
+.tabla-optativas .grupo td { padding: 1rem 1.2rem .3rem; text-align: left; font: 700 1.9rem/1 var(--titulo); color: #4a1a10; border-bottom: .2rem solid #7a1f1888; }
+.tabla-optativas .grupo small { margin-left: .8rem; font: 600 1.6rem/1 var(--letra); color: var(--tinta-suave); }
+.tabla-optativas tbody tr:not(.grupo):hover { background: #fff6dc88; }
+.tabla-optativas .si { display: inline-block; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #d8594a, #8d1b17 55%, #5e0f0f); box-shadow: 0 .1rem .3rem #0007, inset 0 0 0 .3rem #ffffff1c; vertical-align: middle; }
+.tabla-optativas .ninguna { opacity: .7; }
+.tabla-optativas .cuando { width: 11rem; font-style: italic; font-size: 1.6rem; color: var(--tinta-suave); white-space: nowrap; }
+.comentario { font-size: 1.5rem; line-height: 1.1; color: #7a1a12; text-decoration: underline; }
+.anio { position: absolute; left: 0; right: 0; top: 5.3rem; text-align: center; pointer-events: none; color: var(--oro-vivo); text-shadow: 0 0 .6rem #000, 0 .2rem .4rem #000, 0 0 1.6rem #000; }
+.anio b { font: 700 2.1rem/1 var(--titulo); }
+.anio span { margin-left: 1.2rem; font-style: italic; font-size: 1.8rem; color: var(--oro); }
 .promocion { text-align: center; font: 700 2.2rem var(--titulo); color: #4a1a10; padding-top: 1rem; }
 .historial { margin-top: 1rem; }
 .hecho { display: flex; align-items: center; flex-wrap: wrap; gap: .2rem 1.6rem; padding: .7rem .4rem; border-bottom: .1rem solid #6b461e44; }
@@ -472,6 +490,8 @@ b.nota.larga { width: auto; font-size: 1.4rem; line-height: 1.6; }
 .tableta .hoja { max-width: 98vw; }
 .tableta .colores button { width: 3.6rem; height: 3.6rem; }
 .tableta .colores .muestra { width: 4.4rem; height: 4.4rem; }
+.estrecho .anio { padding: .3rem 0 .4rem; background: linear-gradient(90deg, rgba(0,0,0,0), rgba(0,0,0,.65) 22%, rgba(0,0,0,.65) 78%, rgba(0,0,0,0)); }
+.tableta.estrecho .anio { top: 10.6rem; }
 .pliego #rollo { top: 6rem; padding: 0 1.2rem 1.2rem; }
 .pliego .rollo::before, .pliego .rollo::after, .movil .rollo::before, .movil .rollo::after { display: none; }
 .pliego .rollo { max-width: 100%; width: 100%; padding: 1rem .8rem 0; border: solid transparent; border-width: 4.2rem 4.6rem 4rem; border-image: url(img/hoja.webp) 230 fill/12rem round; background: radial-gradient(ellipse at 50% 45%, #fff3d000 55%, #7a4c1a55), url(img/papel.webp) center/cover; background-origin: border-box; filter: none; box-shadow: 0 0 0 .1rem #5a3a18, 0 1rem 3rem #000c; }
@@ -548,6 +568,13 @@ b.nota.larga { width: auto; font-size: 1.4rem; line-height: 1.6; }
 .movil .indice { display: none; }
 .movil .vacio { padding: 4rem 1rem; }
 .movil .hecho b { width: auto; }
+.movil .tabla-optativas .cuando, .movil .tabla-optativas th span:not(.icono) { display: none; }
+.movil .tabla-optativas th .icono { width: 2.6rem; height: 2.6rem; }
+.movil .anio { top: 8.6rem; }
+.movil .anio b { font-size: 1.7rem; }
+.movil .anio span { font-size: 1.6rem; margin-left: .8rem; }
+.movil .tabla-optativas td.alumno { min-width: 0; padding: .6rem .2rem; font-size: 1.7rem; }
+.movil .comentario { min-height: 3rem; }
 
 @media (prefers-reduced-motion: reduce) { .hoja, .aviso { animation: none; } }
 .movil .portada > div { margin-bottom: 2rem; }

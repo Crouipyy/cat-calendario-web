@@ -137,6 +137,14 @@ function huecos(f) {
 
 const estacionDe = mes => { const m = MESES.indexOf(mes); return m >= 8 && m <= 10 ? 'Otoño' : m === 11 || m <= 1 ? 'Invierno' : m <= 4 ? 'Primavera' : 'Verano'; };
 
+// El año IC de un mes: el curso «1975-1976» va de septiembre de 1975 a agosto de 1976.
+function anioDe(mes) {
+  const c = texto(Estado.cal.tablonSecciones.cursoIC).match(/^(\d{4})-(\d{4})$/);
+  return c ? c[MESES.indexOf(mes) >= 8 ? 1 : 2] : '';
+}
+
+const conAnio = mes => mes + (anioDe(mes) ? ' de ' + anioDe(mes) : '');
+
 let Leido = null;
 
 function leer() {
@@ -298,6 +306,7 @@ function quitarPasados(cal) {
   })));
 }
 
+// Las clases y lo que haya puesto en cada hora. Meses, lunas, temperaturas y festividades se quedan.
 function vaciarHorario(cal) {
   cal.semanas.forEach(s => s.dias.forEach(d => {
     d.clases = {}; d.eventosHorario = {};

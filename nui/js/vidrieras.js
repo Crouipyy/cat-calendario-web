@@ -62,6 +62,8 @@ function pintarBarra() {
   ]));
   meter(b, h('nav.centro', { 'aria-label': 'Secciones' }, [['horario', 'Horario'], ['tablon', 'Tablón'], ['notas', 'Notas']].map(v =>
     placa(v[1], () => irA({ vista: v[0] }), E.vista === v[0]))));
+  const mes = Leido.dias[Leido.ahora.indice].mes;
+  if (horario && anioDe(mes)) meter(b, h('p.anio', null, h('b', null, conAnio(mes)), h('span', null, 'Curso ' + E.cal.tablonSecciones.cursoIC)));
   const redonda = (ic, nombre, hacer, clase) => h('button.redonda' + (clase || ''), { title: nombre, 'aria-label': nombre, onclick: hacer }, icono(ic));
   meter(b, h('nav.derecha', { 'aria-label': 'Opciones' },
     !dos && larga,

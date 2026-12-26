@@ -6,15 +6,8 @@ let cursoNotas = 0;
 const COLOR_CASA = { Gryffindor: '#740001', Ravenclaw: '#0e1a40', Hufflepuff: '#b98a13', Slytherin: '#1a472a', Otra: '#5c4a3a' };
 
 // 5.º y 7.º (TIMO y ÉXTASIS) van sobre 100; el resto, sobre 10. En 6.º hay «APTO» y «NO APTO».
-function rangoNota(valor, anyo) {
-  const v = texto(valor).toUpperCase();
-  if (!v) return '';
-  if (/^[ESAIDT]$/.test(v)) return v;
-  if (/^NO APT[OA]$/.test(v)) return 'T';
-  if (/^APT[OA]$/.test(v)) return 'S';
-  const n = parseFloat(v.replace(',', '.')) / (Number(anyo) === 5 || Number(anyo) === 7 ? 100 : Number(ajustesNotas().calificacionesNumericasMax) || 10) * 100;
-  return isNaN(n) ? '' : n >= 100 ? 'E' : n >= 75 ? 'S' : n >= 50 ? 'A' : n >= 35 ? 'I' : n >= 25 ? 'D' : 'T';
-}
+const notaMaxima = anyo => Number(anyo) === 5 || Number(anyo) === 7 ? 100 : 10;
+const suspensa = (valor, anyo) => /^no apt[oa]$/i.test(texto(valor)) || parseFloat(texto(valor).replace(',', '.')) < notaMaxima(anyo) / 2;
 
 const notaEscrita = v => { v = texto(v); return /^\d+\.\d+$/.test(v) ? v.replace('.', ',') : /^(no )?apt[oa]$/i.test(v) ? mayuscula(v.toLowerCase()) : v; };
 
@@ -22,9 +15,7 @@ const notaEscrita = v => { v = texto(v); return /^\d+\.\d+$/.test(v) ? v.replace
 const PROPIOS = /^(hogwarts|magia|hechiceria|hechicería)$/;
 const tituloNormal = t => t !== t.toUpperCase() ? t : mayuscula(t.toLowerCase().split(' ').map(p => PROPIOS.test(p) ? mayuscula(p) : p).join(' '));
 
-const LEYENDA = [['E', 'Extraordinario', 'La nota máxima'], ['S', 'Supera las expectativas', 'Desde el 75 %'], ['A', 'Aceptable', 'Desde el 50 %'], ['I', 'Insatisfactorio', 'Desde el 35 %'], ['D', 'Desastroso', 'Desde el 25 %'], ['T', 'Troll', 'Menos del 25 %']];
-const leyenda = () => h('div.leyenda', null, LEYENDA.map(l => h('span', { title: l[2] }, h('b.nota.n' + l[0], null, l[0]), l[1])));
-const nombreRango = r => { const l = LEYENDA.find(x => x[0] === r); return l ? l[1] : ''; };
+const sobreCuanto = () => cursoNotas > 0 && cursoNotas !== 6 && h('p.sobre', null, 'Notas sobre ' + notaMaxima(cursoNotas) + '.');
 
 function verNotas() {
   const a = ajustesNotas(), nb = Estado.cal.tablonSecciones.notasBoletin, v = Estado.notasAlumno;
@@ -38,7 +29,7 @@ function verNotas() {
   const cursos = cursosConNotas(filas);
   if (cursos.indexOf(cursoNotas) < 0) cursoNotas = mia ? Number(mia.anyo) : cursos[0];
   return { titulo, pestanas: pestanasNotas(cursos), cuerpo: [
-    debajo && h('p.debajo', null, debajo), mia && Number(mia.anyo) === cursoNotas && misNotas(mia), tablaNotas(filas, asignaturasDe(v && v.asignaturasPorCurso || nb.asignaturasPorCurso), mia), leyenda()] };
+    debajo && h('p.debajo', null, debajo), mia && Number(mia.anyo) === cursoNotas && misNotas(mia), tablaNotas(filas, asignaturasDe(v && v.asignaturasPorCurso || nb.asignaturasPorCurso), mia), sobreCuanto()] };
 }
 
 const asignaturasDe = porCurso => delCurso(porCurso, cursoNotas);
@@ -48,7 +39,7 @@ const pestanasNotas = cursos => cursos.length > 0 && fichas(cursos.slice().rever
 function misNotas(f) {
   const con = Object.keys(f.notas || {}).filter(a => texto(f.notas[a]));
   return con.length > 0 && h('section.las-mias', null, h('h2', null, 'Tus notas, ' + f.nombreIc),
-    h('div.mis-notas', null, con.map(a => { const r = rangoNota(f.notas[a], f.anyo); return h('div.nota-grande', null, lacre(asignaturaDe(a)), h('span', null, a, h('em', null, nombreRango(r))), h('b.nota.n' + r, null, notaEscrita(f.notas[a]))); })),
+    h('div.mis-notas', null, con.map(a => h('div.nota-grande', null, lacre(asignaturaDe(a)), h('span', null, a), h('b.nota' + (suspensa(f.notas[a], f.anyo) ? '.mal' : ''), null, notaEscrita(f.notas[a]))))),
     f.promocion && h('p.promocion', null, f.promocion === 'Si' ? 'Pasas de curso' : 'No pasas de curso'));
 }
 
@@ -60,7 +51,7 @@ function tablaNotas(filas, asignaturas, mia) {
     h('thead', null, h('tr', null, h('th', null, 'Alumno'), asignaturas.map(a => h('th', { title: a }, icono(asignaturaDe(a).id), h('span', { lang: 'es' }, asignaturaDe(a).id === 'otr' ? a : asignaturaDe(a).corto))), pasa && h('th', null, h('span', null, 'Pasa')))),
     h('tbody', null, l.map(f => h('tr' + (f === mia ? '.mia' : ''), null,
       h('td.alumno', { style: { '--casa': COLOR_CASA[f.casa] || COLOR_CASA.Otra } }, h('strong', null, f.nombreIc), f.casa !== 'Otra' && h('em', null, f.casa)),
-      asignaturas.map(a => { const v = (f.notas || {})[a], r = rangoNota(v, f.anyo); return h('td', null, h('b.nota.n' + r + (texto(v).length > 4 ? '.larga' : ''), { title: r ? a + ': ' + nombreRango(r) : null }, notaEscrita(v) || '·')); }),
+      asignaturas.map(a => { const v = (f.notas || {})[a]; return h('td', null, h('b.nota' + (!texto(v) ? '.sin' : suspensa(v, f.anyo) ? '.mal' : ''), { title: a }, notaEscrita(v) || '–')); }),
       pasa && h('td', null, f.promocion === 'Si' ? 'Sí' : f.promocion || '·'))))));
 }
 
@@ -78,7 +69,7 @@ function notasProfesor(nb) {
         hay && Estado.esAdmin && boton(nb.publicado ? 'Ocultar las notas' : 'Publicar las notas', () => publicarNotas(!nb.publicado), nb.publicado ? '' : 'bien'),
         Estado.esAdmin && boton('Importar notas', () => abrirImportar(), hay ? '' : 'bien')),
       hay ? tablaNotas(nb.filas, asignaturasDe(nb.asignaturasPorCurso), null) : h('p.vacio', null, 'Todavía no hay notas.' + (Estado.esAdmin ? ' Pulsa «Importar notas» para traer las definitivas de la hoja de notas.' : ' Aparecerán cuando administración las importe de la hoja de notas.')),
-      hay && leyenda(),
+      hay && sobreCuanto(),
     ],
   };
 }

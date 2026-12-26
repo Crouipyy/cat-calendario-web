@@ -7,6 +7,7 @@ const { ruta } = require('../lib/peticion');
 const { asegurarTablas, registrarLog } = require('../lib/db');
 const almacen = require('../lib/almacen');
 const hojas = require('../lib/hojas');
+const curso = require('../lib/curso');
 
 const SIN_HOJA = 'Todavía no se ha dicho cuál es la hoja de notas.';
 
@@ -42,6 +43,7 @@ module.exports = ruta(['GET', 'POST'], async (req, q, conectar) => {
         const { activo } = hojas.cursosDe(await hojas.pestanas(id, true));
         if (!activo) throw hojas.fallo('Esa hoja no tiene ninguna pestaña que se llame «Notas Curso» con sus años.', 400);
         await hojas.ponerHoja(conexion, id);
+        await curso.olvidar(conexion);
         await apuntar('hoja_de_notas', 'Cambia la hoja de la que se importan las notas.');
         return { activo };
     }

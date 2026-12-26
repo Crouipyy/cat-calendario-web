@@ -404,7 +404,7 @@ function organizarEstaciones(otra) {
   }));
 }
 
-const organizarVaciar = () => h('div', null, h('p.explica', null, 'Quita todas las clases y los eventos de las dos semanas, para empezar un curso nuevo. Se conservan los meses, las lunas, los eventos del día, las temperaturas, las franjas, las divisiones y el tablón.'),
+const organizarVaciar = () => h('div', null, h('p.explica', null, 'Quita las clases de las dos semanas y los eventos puestos en cada hora, como los clubes, para empezar un curso nuevo. Lo demás no se toca: meses, lunas, temperaturas, festividades, franjas, divisiones y tablón.'),
   h('p.explica', null, 'No se guarda hasta que pulses Guardar, y puedes deshacerlo antes.'), boton('Vaciar el horario', () => { cerrarHojas(); tras('Vaciar el horario', vaciarHorario); decir('Horario vacío. Falta guardarlo.'); }, 'rojo'));
 
 /* ---------- Guardar y cuenta ---------- */
