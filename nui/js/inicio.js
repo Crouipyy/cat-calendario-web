@@ -10,12 +10,12 @@ function alCargar(abrir) {
     colocado = true;
     const v = Estado.visor, a = Leido.ahora;
     cerrarHojas();
-    let curso = guardado.leer('curso'), profe = guardado.leer('profe') || '';
-    if (curso === null) curso = v.anyo >= 1 && v.anyo <= 7 ? v.anyo + 'º' : '';
-    if (Leido.profesores.indexOf(profe) < 0) profe = '';
+    // El curso de cada cual solo sirve para decirle su siguiente clase: al abrir, el horario se enseña siempre entero.
+    let miCurso = guardado.leer('curso');
+    if (miCurso === null) miCurso = v.anyo >= 1 && v.anyo <= 7 ? v.anyo + 'º' : '';
     const t = sinTildes(Estado.titulo);
     Object.assign(Estado, {
-      dia: a.indice, semana: Math.floor(a.indice / 7) + 1, modo: 'dias', editar: false, curso: profe ? '' : curso, profe,
+      dia: a.indice, semana: Math.floor(a.indice / 7) + 1, modo: 'dias', editar: false, curso: '', miCurso, profe: '',
       vista: /tablon/.test(t) ? 'tablon' : 'horario', horaLocal: guardado.leer('hora') !== 'espana',
     });
   }

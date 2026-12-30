@@ -117,6 +117,13 @@ button.banda:hover { filter: brightness(1.12); }
 .cristal.clara, .renglon.clara, .asignaturas .clara { color: #35102f; text-shadow: 0 .1rem 0 #ffffff80; }
 .renglon.clara, .asignaturas .clara { background: rgb(var(--c)); }
 .clara > .icono { filter: brightness(.5) saturate(1.3); }
+/* Una estrella y una hora no dicen qué es: los eventos y las clases sin asignatura llevan el nombre también plegados. */
+body:not(.movil) .nombrada:not(.abierto) { display: flex; flex-direction: column; justify-content: center; height: 5.8rem; padding: 0 0 0 3.2rem; }
+body:not(.movil) .nombrada:not(.abierto) .icono { top: 1.1rem; }
+body:not(.movil) .nombrada:not(.abierto) b { font-size: 1.4rem; line-height: 1.6rem; }
+body:not(.movil) .nombrada:not(.abierto) u { top: .1rem; font-size: 1.4rem; line-height: 1.6rem; }
+body:not(.movil) .nombrada:not(.abierto) strong { opacity: 1; font-size: 1.55rem; line-height: 1.7rem; }
+body:not(.movil) .nombrada:not(.abierto) em { display: none; }
 .cristal.nuevo { --c: 60, 60, 60; border-style: dashed; border-color: #ffe9b0; background: #0009; font-size: 1.8rem; font-weight: 700; }
 .cristal.hueco { opacity: .3; }
 .cristal.volando { position: fixed; z-index: 90; pointer-events: none; margin: 0; filter: brightness(1.2) drop-shadow(0 1rem 1rem #000a); }
@@ -462,6 +469,8 @@ b.nota.sin { color: #6b461e88; font-weight: 600; }
 .comentario { font-size: 1.5rem; line-height: 1.1; color: #7a1a12; text-decoration: underline; }
 .anio { position: absolute; left: 0; right: 0; top: 5.3rem; text-align: center; pointer-events: none; color: var(--oro-vivo); text-shadow: 0 0 .6rem #000, 0 .2rem .4rem #000, 0 0 1.6rem #000; }
 .anio b { font: 700 2.1rem/1 var(--titulo); }
+.filtro { margin-left: 1.2rem; padding: .1rem 1.2rem .3rem; border: .15rem solid #ffd97a; border-radius: 2rem; background: #5c1210; color: #fff3d0; font-size: 1.8rem; font-weight: 700; line-height: 1.2; pointer-events: auto; text-shadow: none; }
+.filtro:hover { background: #7d1a16; }
 .anio span { margin-left: 1.2rem; font-style: italic; font-size: 1.8rem; color: var(--oro); }
 .promocion { text-align: center; font: 700 2.2rem var(--titulo); color: #4a1a10; padding-top: 1rem; }
 .historial { margin-top: 1rem; }
