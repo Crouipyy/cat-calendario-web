@@ -1,8 +1,6 @@
 'use strict';
 /* Las notas del curso. No se escriben a mano: quien administra las importa, ya definitivas, de la hoja de notas. */
 
-let cursoNotas = 0;
-
 const COLOR_CASA = { Gryffindor: '#740001', Ravenclaw: '#0e1a40', Hufflepuff: '#b98a13', Slytherin: '#1a472a', Otra: '#5c4a3a' };
 
 // 5.º y 7.º (TIMO y ÉXTASIS) van sobre 100; el resto, sobre 10. En 6.º hay «APTO» y «NO APTO».
@@ -15,7 +13,7 @@ const notaEscrita = v => { v = texto(v); return /^\d+\.\d+$/.test(v) ? v.replace
 const PROPIOS = /^(hogwarts|magia|hechiceria|hechicería)$/;
 const tituloNormal = t => t !== t.toUpperCase() ? t : mayuscula(t.toLowerCase().split(' ').map(p => PROPIOS.test(p) ? mayuscula(p) : p).join(' '));
 
-const sobreCuanto = () => cursoNotas > 0 && cursoNotas !== 6 && h('p.sobre', null, 'Notas sobre ' + notaMaxima(cursoNotas) + '.');
+const TITULO_CURSO = ['Sin curso', 'Primer curso', 'Segundo curso', 'Tercer curso', 'Cuarto curso', 'Quinto curso', 'Sexto curso', 'Séptimo curso'];
 
 function verNotas() {
   const a = ajustesNotas(), nb = Estado.cal.tablonSecciones.notasBoletin, v = Estado.notasAlumno;
@@ -26,15 +24,9 @@ function verNotas() {
   const debajo = texto(v ? v.anioEscolarLabel : nb.anioEscolarLabel), filas = lista(v ? v.filas : nb.filas), nombre = sinTildes(Estado.visor.nombre);
   if (!filas.length) return { titulo, cuerpo: h('p.vacio', null, a.msgBoletinPublicadoVacio) };
   const mia = filas.find(f => Estado.visor.characterId && Number(f.characterId) === Number(Estado.visor.characterId)) || nombre && filas.find(f => sinTildes(f.nombreIc) === nombre);
-  const cursos = cursosConNotas(filas);
-  if (cursos.indexOf(cursoNotas) < 0) cursoNotas = mia ? Number(mia.anyo) : cursos[0];
-  return { titulo, pestanas: pestanasNotas(cursos), cuerpo: [
-    debajo && h('p.debajo', null, debajo), mia && Number(mia.anyo) === cursoNotas && misNotas(mia), tablaNotas(filas, asignaturasDe(v && v.asignaturasPorCurso || nb.asignaturasPorCurso), mia), sobreCuanto()] };
+  return { titulo, cuerpo: [
+    debajo && h('p.debajo', null, debajo), mia && misNotas(mia), notasPorCursos(filas, v && v.asignaturasPorCurso || nb.asignaturasPorCurso, mia)] };
 }
-
-const asignaturasDe = porCurso => delCurso(porCurso, cursoNotas);
-const cursosConNotas = filas => [7, 6, 5, 4, 3, 2, 1, 0].filter(n => filas.some(f => Number(f.anyo) === n));
-const pestanasNotas = cursos => cursos.length > 0 && fichas(cursos.slice().reverse().map(n => [n, n ? n + '.º' : 'Sin curso']), cursoNotas, n => { cursoNotas = n; pintarRollo(); }, 'pestanas');
 
 function misNotas(f) {
   const con = Object.keys(f.notas || {}).filter(a => texto(f.notas[a]));
@@ -43,33 +35,50 @@ function misNotas(f) {
     f.promocion && h('p.promocion', null, f.promocion === 'Si' ? 'Pasas de curso' : 'No pasas de curso'));
 }
 
-function tablaNotas(filas, asignaturas, mia) {
-  const l = filas.filter(f => Number(f.anyo) === cursoNotas).sort((x, y) => x.nombreIc.localeCompare(y.nombreIc, 'es'));
-  if (!l.length) return h('p.vacio', null, 'No hay alumnos en este curso.');
+// Un curso detrás de otro, cada uno con su título, sus asignaturas y sus alumnos por orden alfabético.
+const notasPorCursos = (filas, porCurso, mia, conVacios) => [1, 2, 3, 4, 5, 6, 7, 0].map(n => {
+  const l = filas.filter(f => Number(f.anyo) === n).sort((x, y) => x.nombreIc.localeCompare(y.nombreIc, 'es'));
+  return (l.length > 0 || conVacios && n > 0) && h('section.curso-notas', null,
+    h('h2', null, TITULO_CURSO[n], h('small', null, l.length ? (l.length === 1 ? '1 alumno' : l.length + ' alumnos') + (n && n !== 6 ? ', notas sobre ' + notaMaxima(n) : '') : 'La hoja de notas no tiene alumnos en este curso')),
+    l.length > 0 && tablaNotas(l, delCurso(porCurso, n), mia, TITULO_CURSO[n]));
+});
+
+function tablaNotas(l, asignaturas, mia, curso) {
   const pasa = l.some(f => f.promocion);
-  return h('div.tabla', null, h('table', null,
-    h('thead', null, h('tr', null, h('th', null, 'Alumno'), asignaturas.map(a => h('th', { title: a }, icono(asignaturaDe(a).id), h('span', { lang: 'es' }, asignaturaDe(a).id === 'otr' ? a : asignaturaDe(a).corto))), pasa && h('th', null, h('span', null, 'Pasa')))),
+  return h('div.tabla', null, h('table', { style: { '--columnas': asignaturas.length } },
+    h('thead', null, h('tr', null, h('th', null, h('span.al-principio', null, 'Alumno'), h('span.al-bajar', null, curso)), asignaturas.map(a => h('th', { title: a }, lacre(asignaturaDe(a)), h('span', { lang: 'es' }, asignaturaDe(a).id === 'otr' ? a : asignaturaDe(a).corto))), pasa && h('th', null, h('span', null, 'Pasa')))),
     h('tbody', null, l.map(f => h('tr' + (f === mia ? '.mia' : ''), null,
-      h('td.alumno', { style: { '--casa': COLOR_CASA[f.casa] || COLOR_CASA.Otra } }, h('strong', null, f.nombreIc), f.casa !== 'Otra' && h('em', null, f.casa)),
+      h('td.alumno', f.casa !== 'Otra' && { style: { '--casa': COLOR_CASA[f.casa] || COLOR_CASA.Otra } }, h('strong', null, f.nombreIc), f.casa !== 'Otra' && h('em', null, f.casa)),
       asignaturas.map(a => { const v = (f.notas || {})[a]; return h('td', null, h('b.nota' + (!texto(v) ? '.sin' : suspensa(v, f.anyo) ? '.mal' : ''), { title: a }, notaEscrita(v) || '–')); }),
       pasa && h('td', null, f.promocion === 'Si' ? 'Sí' : f.promocion || '·'))))));
+}
+
+// Al bajar, las asignaturas se quedan arriba. Llevan detrás el mismo trozo de pergamino que tapan, para que no se vea una banda.
+function pegarCabeceras(cuerpo) {
+  const rollo = cuerpo.closest('.rollo').getBoundingClientRect(), tope = cuerpo.getBoundingClientRect().top;
+  cuerpo.querySelectorAll('.curso-notas thead').forEach(t => {
+    const caja = t.parentNode.getBoundingClientRect(), pegada = caja.top < tope - 1 && caja.bottom > tope;
+    if (pegada && !t.classList.contains('pegada')) Array.from(t.querySelectorAll('th')).forEach(c => {
+      c.style.backgroundSize = rollo.width + 'px ' + rollo.height + 'px';
+      c.style.backgroundPosition = (rollo.left - c.getBoundingClientRect().left) + 'px ' + (rollo.top - tope) + 'px';
+    });
+    t.classList.toggle('pegada', pegada);
+  });
 }
 
 /* ---------- Profesorado y administración ---------- */
 
 function notasProfesor(nb) {
-  const cursos = cursosConNotas(nb.filas), hay = nb.filas.length > 0;
-  if (cursos.indexOf(cursoNotas) < 0) cursoNotas = cursos[cursos.length - 1] || 1;
+  const hay = nb.filas.length > 0;
   return {
-    titulo: texto(nb.tituloListado) ? tituloNormal(texto(nb.tituloListado)) : 'Notas del curso', pestanas: pestanasNotas(cursos),
+    titulo: texto(nb.tituloListado) ? tituloNormal(texto(nb.tituloListado)) : 'Notas del curso',
     cuerpo: [
       hay && texto(nb.anioEscolarLabel) && h('p.debajo', null, nb.anioEscolarLabel + (nb.importado ? '. Importadas el ' + fechaLarga(Math.floor(nb.importado / 86400)) + '.' : '')),
       h('div.barra-notas', null,
         hay && h('span', null, nb.publicado ? 'Publicadas: los alumnos ya las ven.' : 'Sin publicar: los alumnos todavía no las ven.'),
         hay && Estado.esAdmin && boton(nb.publicado ? 'Ocultar las notas' : 'Publicar las notas', () => publicarNotas(!nb.publicado), nb.publicado ? '' : 'bien'),
         Estado.esAdmin && boton('Importar notas', () => abrirImportar(), hay ? '' : 'bien')),
-      hay ? tablaNotas(nb.filas, asignaturasDe(nb.asignaturasPorCurso), null) : h('p.vacio', null, 'Todavía no hay notas.' + (Estado.esAdmin ? ' Pulsa «Importar notas» para traer las definitivas de la hoja de notas.' : ' Aparecerán cuando administración las importe de la hoja de notas.')),
-      hay && sobreCuanto(),
+      hay ? notasPorCursos(nb.filas, nb.asignaturasPorCurso, null, true) : h('p.vacio', null, 'Todavía no hay notas.' + (Estado.esAdmin ? ' Pulsa «Importar notas» para traer las definitivas de la hoja de notas.' : ' Aparecerán cuando administración las importe de la hoja de notas.')),
     ],
   };
 }
@@ -125,7 +134,6 @@ function abrirImportar(curso) {
       const r = await Conexion.preguntar('notas.importar', { curso: m.curso, publicar });
       await Conexion.traer();
       cerrarHojas();
-      cursoNotas = 0;
       irA({ vista: 'notas' });
       decir('Notas del curso ' + r.curso + ' importadas: ' + r.alumnos + ' alumnos. ' + (r.publicado ? 'Ya están publicadas.' : 'Están sin publicar.'));
     }), 'bien')]);

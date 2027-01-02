@@ -5,13 +5,14 @@ let apartado = 'inicio';
 
 function pintarRollo() {
   vaciar($('ventanas'));
-  const sitio = $('rollo'), antes = sitio.querySelector('.rollo-cuerpo'), misma = antes && antes.dataset.de === Estado.vista + apartado + cursoNotas;
+  const sitio = $('rollo'), antes = sitio.querySelector('.rollo-cuerpo'), misma = antes && antes.dataset.de === Estado.vista + apartado;
   const arriba = misma ? antes.scrollTop : 0;
   vaciar(sitio);
   const partes = Estado.vista === 'tablon' ? verTablon() : Estado.vista === 'notas' ? verNotas() : verCuentas();
-  const cuerpo = h('div.rollo-cuerpo', { 'data-de': Estado.vista + apartado + cursoNotas, tabindex: '-1' }, partes.cuerpo);
+  const cuerpo = h('div.rollo-cuerpo', { 'data-de': Estado.vista + apartado, tabindex: '-1' }, partes.cuerpo);
   meter(sitio, h('div.rollo.rollo-' + Estado.vista, null, h('header', null, h(partes.titulo.length > 34 ? 'h1.largo' : 'h1', null, partes.titulo), partes.pestanas), cuerpo));
   cuerpo.scrollTop = arriba;
+  if (Estado.vista === 'notas' && !document.body.classList.contains('movil')) { cuerpo.addEventListener('scroll', () => pegarCabeceras(cuerpo)); pegarCabeceras(cuerpo); }
 }
 
 // Mientras se escribe en un mismo sitio, todo cuenta como un solo cambio.
