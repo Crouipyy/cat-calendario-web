@@ -12,6 +12,7 @@ function pintarRollo() {
   const cuerpo = h('div.rollo-cuerpo', { 'data-de': Estado.vista + apartado, tabindex: '-1' }, partes.cuerpo);
   meter(sitio, h('div.rollo.rollo-' + Estado.vista, null, h('header', null, h(partes.titulo.length > 34 ? 'h1.largo' : 'h1', null, partes.titulo), partes.pestanas), cuerpo));
   cuerpo.scrollTop = arriba;
+  if (Estado.vista === 'notas') { ajustarNombres(); document.fonts.ready.then(ajustarNombres); }
   if (Estado.vista === 'notas' && !document.body.classList.contains('movil')) { cuerpo.addEventListener('scroll', () => pegarCabeceras(cuerpo)); pegarCabeceras(cuerpo); }
 }
 

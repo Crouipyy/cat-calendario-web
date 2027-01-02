@@ -33,7 +33,7 @@ window.addEventListener('resize', () => {
   const antes = document.body.className;
   medir();
   if (!Leido) return;
-  if (antes !== document.body.className) { pintar(); centrar(); } else document.querySelectorAll('.vidrio').forEach(avisarDeMas);
+  if (antes !== document.body.className) { pintar(); centrar(); } else { document.querySelectorAll('.vidrio').forEach(avisarDeMas); ajustarNombres(); }
 });
 window.addEventListener('beforeunload', e => { if (MODO === 'web' && hayCambios()) { e.preventDefault(); e.returnValue = ''; } });
 setInterval(pasarTiempo, 5000);

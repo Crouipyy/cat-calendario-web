@@ -46,11 +46,24 @@ const notasPorCursos = (filas, porCurso, mia, conVacios) => [1, 2, 3, 4, 5, 6, 7
 function tablaNotas(l, asignaturas, mia, curso) {
   const pasa = l.some(f => f.promocion);
   return h('div.tabla', null, h('table', { style: { '--columnas': asignaturas.length } },
-    h('thead', null, h('tr', null, h('th', null, h('span.al-principio', null, 'Alumno'), h('span.al-bajar', null, curso)), asignaturas.map(a => h('th', { title: a }, lacre(asignaturaDe(a)), h('span', { lang: 'es' }, asignaturaDe(a).id === 'otr' ? a : asignaturaDe(a).corto))), pasa && h('th', null, h('span', null, 'Pasa')))),
+    h('thead', null, h('tr', null, h('th', null, h('span.al-principio', null, 'Alumno'), h('span.al-bajar', null, curso)), asignaturas.map(a => h('th', { title: a }, lacre(asignaturaDe(a)), h('span.asignatura', { 'data-entero': asignaturaDe(a).id === 'otr' ? a : asignaturaDe(a).corto }))), pasa && h('th', null, h('span', null, 'Pasa')))),
     h('tbody', null, l.map(f => h('tr' + (f === mia ? '.mia' : ''), null,
       h('td.alumno', f.casa !== 'Otra' && { style: { '--casa': COLOR_CASA[f.casa] || COLOR_CASA.Otra } }, h('strong', null, f.nombreIc), f.casa !== 'Otra' && h('em', null, f.casa)),
       asignaturas.map(a => { const v = (f.notas || {})[a]; return h('td', null, h('b.nota' + (!texto(v) ? '.sin' : suspensa(v, f.anyo) ? '.mal' : ''), { title: a }, notaEscrita(v) || '–')); }),
       pasa && h('td', null, f.promocion === 'Si' ? 'Sí' : f.promocion || '·'))))));
+}
+
+// Los nombres que no caben en su columna se escriben abreviados («Encant.»); el entero sale al pasar el cursor.
+// Si ni así caben, se ponen todos de pie.
+const abreviado = nombre => nombre.split(' ').map(p => p.length > 7 ? p.slice(0, 6).replace(/[aeiouáéíóú]+$/, '') + '.' : p).join(' ');
+function ajustarNombres() {
+  const cuerpo = document.querySelector('.rollo-notas .rollo-cuerpo');
+  if (!cuerpo) return;
+  const todos = Array.from(cuerpo.querySelectorAll('.asignatura')), sobra = s => s.scrollWidth > s.clientWidth, noCabe = s => s.scrollHeight > s.clientHeight + 1;
+  const escribirlos = pasa => { todos.forEach(s => { s.textContent = s.dataset.entero; }); todos.filter(pasa).forEach(s => { s.textContent = abreviado(s.dataset.entero); }); };
+  cuerpo.classList.remove('de-pie');
+  escribirlos(sobra);
+  if (todos.some(sobra)) { cuerpo.classList.add('de-pie'); escribirlos(noCabe); }
 }
 
 // Al bajar, las asignaturas se quedan arriba. Llevan detrás el mismo trozo de pergamino que tapan, para que no se vea una banda.
